@@ -416,6 +416,7 @@
           <span class="font-semibold text-slate-600">已同步車票截圖</span>
           <span id="modal-sync-images" class="font-bold text-sky-700">0 張</span>
         </div>
+        <div id="modal-sync-error" class="hidden mt-1 p-2 rounded-xl bg-rose-50 border border-rose-200 text-[11px] text-rose-700 font-medium leading-relaxed"></div>
       </div>
 
       <p class="text-xs text-slate-500 mb-4 leading-relaxed">
@@ -425,6 +426,10 @@
       <div class="space-y-4">
         <button onclick="forcePushToCloud()" class="w-full py-3 rounded-2xl bg-sky-500 hover:bg-sky-600 active:scale-[0.98] text-white font-semibold text-sm shadow-md shadow-sky-200 transition">
           ☁️ 將目前畫面強制同步至雲端
+        </button>
+
+        <button id="restore-backup-btn" onclick="restoreLocalBackup()" class="hidden w-full py-2.5 rounded-2xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-semibold text-xs transition">
+          🛟 還原雲端覆蓋前的本機行程備份
         </button>
 
         <details class="border-t border-slate-100 pt-3">
@@ -715,8 +720,12 @@
     let isCloudConnected = false;
     let isSyncingNow = false;
     let lastSyncedAt = 0;
+    let lastSyncError = '';
+    let syncSafetyTimer = null;
+    let hasReceivedCloudData = false;
 
     const STORAGE_KEY = 'tokyo_winter_2027_v1';
+    const BACKUP_KEY = 'tokyo_winter_2027_backup_v1';
     let appState = loadAppState();
     let activeTab = 'timeline';
     let selectedDay = '1/13';
@@ -724,19 +733,51 @@
     let pendingUploadTicketId = null;
     let currentLightboxTicketId = null;
 
+    // Firebase 欄位名稱不可包含 / . # $ [ ]，寫入雲端前轉成 _，讀取時再還原
+    function toCloudKey(key) {
+      return String(key).replace(/[.#$\[\]\/]/g, '_');
+    }
+
+    function decodeDayKey(key) {
+      return String(key).replace(/^(\d{1,2})_(\d{1,2})$/, '$1/$2');
+    }
+
     function toArraySafe(val, fallback = []) {
       if (Array.isArray(val)) return val.filter(Boolean);
       if (val && typeof val === 'object') return Object.values(val).filter(Boolean);
       return JSON.parse(JSON.stringify(fallback));
     }
 
+    function getComparableSignature(state) {
+      if (!state) return '';
+      return JSON.stringify({
+        itinerary: state.itinerary || {},
+        tickets: state.tickets || [],
+        checklist: state.checklist || [],
+        customOrderDays: state.customOrderDays || {},
+        customTicketOrder: !!state.customTicketOrder
+      });
+    }
+
+    function isSameAsDefaultData(state) {
+      const def = normalizeTripData(JSON.parse(JSON.stringify(DEFAULT_DATA)));
+      return getComparableSignature(state) === getComparableSignature(def);
+    }
+
     function normalizeTripData(raw) {
       const base = JSON.parse(JSON.stringify(DEFAULT_DATA));
       if (!raw || typeof raw !== 'object') return base;
 
+      const hasItineraryObj = raw.itinerary && typeof raw.itinerary === 'object';
       const normalizedItinerary = {};
       DAYS_META.forEach(d => {
-        const dayVal = raw.itinerary ? raw.itinerary[d.key] : undefined;
+        if (!hasItineraryObj) {
+          normalizedItinerary[d.key] = JSON.parse(JSON.stringify(base.itinerary[d.key] || []));
+          return;
+        }
+        const dayVal = raw.itinerary[d.key] !== undefined
+          ? raw.itinerary[d.key]
+          : raw.itinerary[toCloudKey(d.key)];
         if (dayVal === undefined) {
           normalizedItinerary[d.key] = [];
         } else {
@@ -744,9 +785,18 @@
         }
       });
 
+      const normalizedCustomDays = {};
+      if (raw.customOrderDays && typeof raw.customOrderDays === 'object') {
+        Object.keys(raw.customOrderDays).forEach(k => {
+          if (k !== '_present' && raw.customOrderDays[k]) {
+            normalizedCustomDays[decodeDayKey(k)] = true;
+          }
+        });
+      }
+
       const merged = {
         rate: typeof raw.rate === 'number' && raw.rate > 0 ? raw.rate : base.rate,
-        customOrderDays: raw.customOrderDays && typeof raw.customOrderDays === 'object' ? raw.customOrderDays : {},
+        customOrderDays: normalizedCustomDays,
         customTicketOrder: !!(raw.customTicketOrder ?? raw.customOrderTickets),
         updatedAt: raw.updatedAt || 0,
         itinerary: normalizedItinerary,
@@ -758,16 +808,70 @@
       return merged;
     }
 
+    function buildCloudPayload(isDefaultSeed = false) {
+      const cloudItinerary = { _present: true };
+      DAYS_META.forEach(d => {
+        const list = Array.isArray(appState.itinerary[d.key]) ? appState.itinerary[d.key] : [];
+        if (list.length > 0) {
+          cloudItinerary[toCloudKey(d.key)] = list;
+        }
+      });
+
+      const cloudCustomDays = { _present: true };
+      Object.keys(appState.customOrderDays || {}).forEach(k => {
+        if (appState.customOrderDays[k]) {
+          cloudCustomDays[toCloudKey(k)] = true;
+        }
+      });
+
+      // 透過 JSON 序列化清除任何 undefined 欄位，避免 Firebase 寫入報錯
+      return JSON.parse(JSON.stringify({
+        rate: appState.rate || 0.215,
+        customOrderDays: cloudCustomDays,
+        customTicketOrder: !!appState.customTicketOrder,
+        itinerary: cloudItinerary,
+        flights: appState.flights || [],
+        tickets: appState.tickets || [],
+        checklist: appState.checklist || [],
+        isDefaultSeed: !!isDefaultSeed,
+        updatedAt: appState.updatedAt
+      }));
+    }
+
+    function startSyncingIndicator() {
+      if (!isCloudConnected) return;
+      isSyncingNow = true;
+      updateSyncStatusUI();
+      clearTimeout(syncSafetyTimer);
+      syncSafetyTimer = setTimeout(() => {
+        if (isSyncingNow) {
+          isSyncingNow = false;
+          updateSyncStatusUI();
+        }
+      }, 8000);
+    }
+
+    function stopSyncingIndicator() {
+      clearTimeout(syncSafetyTimer);
+      isSyncingNow = false;
+      updateSyncStatusUI();
+    }
+
     function updateSyncStatusUI() {
       const badge = document.getElementById('sync-status-badge');
       const modalStatus = document.getElementById('modal-sync-status');
       const modalTime = document.getElementById('modal-sync-time');
       const modalImages = document.getElementById('modal-sync-images');
+      const modalError = document.getElementById('modal-sync-error');
+      const restoreBtn = document.getElementById('restore-backup-btn');
 
       if (badge) {
-        if (isSyncingNow) {
+        if (isSyncingNow && isCloudConnected) {
           badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-700 border border-sky-200 transition active:scale-95';
           badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-sky-500 animate-ping"></span><span>同步中...</span>';
+        } else if (lastSyncError) {
+          badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-200 transition active:scale-95';
+          badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span><span>同步異常</span>';
         } else if (isCloudConnected) {
           badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 border border-emerald-200 transition active:scale-95';
           badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span><span>即時同步</span>';
@@ -778,7 +882,15 @@
       }
 
       if (modalStatus) {
-        modalStatus.textContent = isSyncingNow ? '🔄 同步寫入中...' : (isCloudConnected ? '🟢 已連線（即時同步中）' : '🟠 離線模式（使用本機快取）');
+        if (lastSyncError) {
+          modalStatus.textContent = '🔴 同步異常（請看下方說明）';
+        } else if (isSyncingNow && isCloudConnected) {
+          modalStatus.textContent = '🔄 同步寫入中...';
+        } else if (isCloudConnected) {
+          modalStatus.textContent = '🟢 已連線（即時同步中）';
+        } else {
+          modalStatus.textContent = '🟠 離線模式（使用本機快取）';
+        }
       }
       if (modalTime) {
         modalTime.textContent = lastSyncedAt
@@ -787,6 +899,22 @@
       }
       if (modalImages) {
         modalImages.textContent = `${Object.keys(ticketImages).length} 張`;
+      }
+      if (modalError) {
+        if (lastSyncError) {
+          modalError.textContent = `⚠️ ${lastSyncError}`;
+          modalError.classList.remove('hidden');
+        } else {
+          modalError.classList.add('hidden');
+        }
+      }
+      if (restoreBtn) {
+        try {
+          const hasBackup = !!localStorage.getItem(BACKUP_KEY);
+          restoreBtn.classList.toggle('hidden', !hasBackup);
+        } catch (e) {
+          restoreBtn.classList.add('hidden');
+        }
       }
     }
 
@@ -805,26 +933,51 @@
         // 1. 監聽連線狀態
         firebaseDb.ref('.info/connected').on('value', (snap) => {
           isCloudConnected = !!snap.val();
+          if (!isCloudConnected) isSyncingNow = false;
           updateSyncStatusUI();
         });
 
         // 2. 監聽行程與票券文字資料
         firebaseDb.ref('tripData').on('value', (snap) => {
+          lastSyncError = '';
           const val = snap.val();
           if (!val) {
             // 全新雲端資料庫：自動將目前本機資料上傳作為初始種子
-            pushTripDataToCloud(true);
+            const isDefault = isSameAsDefaultData(appState);
+            hasReceivedCloudData = true;
+            pushTripDataToCloud(true, !isDefault);
             return;
           }
+
+          // 防呆保護：若雲端只是另一台空白裝置上傳的「預設資料」，而這台裝置有自訂行程，改由這台覆蓋上去
+          if (val.isDefaultSeed && !isSameAsDefaultData(appState)) {
+            hasReceivedCloudData = true;
+            pushTripDataToCloud(true, true);
+            return;
+          }
+
+          // 首次接收雲端資料前，若本機有不同於預設的自訂行程，先存一份本機備份以防遺失
+          if (!hasReceivedCloudData && !isSameAsDefaultData(appState)) {
+            try {
+              const incomingNorm = normalizeTripData(val);
+              if (getComparableSignature(incomingNorm) !== getComparableSignature(appState)) {
+                localStorage.setItem(BACKUP_KEY, JSON.stringify(appState));
+              }
+            } catch (e) {}
+          }
+
+          hasReceivedCloudData = true;
           appState = normalizeTripData(val);
           lastSyncedAt = val.updatedAt || Date.now();
           saveLocalOnly();
           renderMain();
-          updateSyncStatusUI();
+          stopSyncingIndicator();
         }, (err) => {
           console.error('Firebase 讀取失敗', err);
-          isCloudConnected = false;
-          updateSyncStatusUI();
+          lastSyncError = err && err.code === 'PERMISSION_DENIED'
+            ? 'Firebase 權限被拒，請到 Realtime Database「規則」將 .read 與 .write 改為 true 並發佈。'
+            : (err && err.message ? err.message : '雲端讀取失敗');
+          stopSyncingIndicator();
         });
 
         // 3. 監聽車票與機票截圖即時同步
@@ -833,8 +986,9 @@
           const cloudImgs = snap.val() || {};
           // 將本機既有但雲端還沒有的截圖自動補傳到雲端
           Object.keys(ticketImages).forEach((id) => {
-            if (!cloudImgs[id] && ticketImages[id]) {
-              imgRef.child(id).set(ticketImages[id]).catch(() => {});
+            const safeId = toCloudKey(id);
+            if (!cloudImgs[safeId] && ticketImages[id]) {
+              imgRef.child(safeId).set(ticketImages[id]).catch(() => {});
             }
           });
         }).catch(() => {});
@@ -879,42 +1033,43 @@
         });
       } catch (e) {
         console.error('Firebase 初始化失敗', e);
+        lastSyncError = e && e.message ? e.message : 'Firebase 初始化失敗';
         isCloudConnected = false;
-        updateSyncStatusUI();
+        stopSyncingIndicator();
       }
     }
 
-    function pushTripDataToCloud(silent = false) {
+    function pushTripDataToCloud(silent = false, forceNotSeed = true) {
       if (!firebaseDb) return Promise.resolve();
-      isSyncingNow = true;
-      updateSyncStatusUI();
       appState.updatedAt = Date.now();
       saveLocalOnly();
 
-      const payload = {
-        rate: appState.rate,
-        customOrderDays: appState.customOrderDays || {},
-        customTicketOrder: !!appState.customTicketOrder,
-        itinerary: appState.itinerary,
-        flights: appState.flights,
-        tickets: appState.tickets,
-        checklist: appState.checklist,
-        updatedAt: appState.updatedAt
-      };
+      const payload = buildCloudPayload(!forceNotSeed);
+      startSyncingIndicator();
 
-      return firebaseDb.ref('tripData').set(payload)
-        .then(() => {
-          lastSyncedAt = appState.updatedAt;
-          isSyncingNow = false;
-          updateSyncStatusUI();
-          if (!silent) showToast('☁️ 已同步至雲端');
-        })
-        .catch((err) => {
-          console.error('雲端寫入失敗', err);
-          isSyncingNow = false;
-          updateSyncStatusUI();
-          if (!silent) showToast('目前離線，已先儲存於本機');
-        });
+      try {
+        return firebaseDb.ref('tripData').set(payload)
+          .then(() => {
+            lastSyncError = '';
+            lastSyncedAt = appState.updatedAt;
+            stopSyncingIndicator();
+            if (!silent) showToast('☁️ 已同步至雲端');
+          })
+          .catch((err) => {
+            console.error('雲端寫入失敗', err);
+            lastSyncError = err && err.code === 'PERMISSION_DENIED'
+              ? 'Firebase 權限被拒，請到 Realtime Database「規則」將 .read 與 .write 改為 true 並發佈。'
+              : (err && err.message ? err.message : '雲端寫入失敗');
+            stopSyncingIndicator();
+            if (!silent) showToast('雲端同步失敗，已先保存在本機');
+          });
+      } catch (syncErr) {
+        console.error('雲端寫入發生例外', syncErr);
+        lastSyncError = syncErr && syncErr.message ? syncErr.message : '雲端格式錯誤';
+        stopSyncingIndicator();
+        if (!silent) showToast('雲端同步發生錯誤，已保存在本機');
+        return Promise.resolve();
+      }
     }
 
     function parseTimeMinutes(timeStr) {
@@ -1068,7 +1223,7 @@
 
     function saveAppState() {
       saveLocalOnly();
-      pushTripDataToCloud(true);
+      pushTripDataToCloud(true, true);
     }
 
     // IndexedDB 封裝（專門存高畫質車票截圖，不怕 localStorage 爆容量）
@@ -1162,7 +1317,8 @@
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
     let toastTimer = null;
@@ -1722,7 +1878,9 @@
     function deleteTicket(id) {
       appState.tickets = appState.tickets.filter(t => t.id !== id);
       ImageDB.remove(id);
-      if (firebaseDb) firebaseDb.ref(`ticketImages/${id}`).remove().catch(() => {});
+      if (firebaseDb) {
+        try { firebaseDb.ref(`ticketImages/${toCloudKey(id)}`).remove().catch(() => {}); } catch (e) {}
+      }
       saveAppState();
       renderMain();
       showToast('已刪除車票');
@@ -1768,20 +1926,24 @@
             updateSyncStatusUI();
 
             if (firebaseDb) {
-              isSyncingNow = true;
-              updateSyncStatusUI();
-              firebaseDb.ref(`ticketImages/${targetId}`).set(compressedDataUrl)
-                .then(() => {
-                  lastSyncedAt = Date.now();
-                  isSyncingNow = false;
-                  updateSyncStatusUI();
-                  showToast('☁️ 截圖已同步至雲端，旅伴也能看到囉！');
-                })
-                .catch(() => {
-                  isSyncingNow = false;
-                  updateSyncStatusUI();
-                  showToast('已存於本機，恢復連線後可再同步');
-                });
+              startSyncingIndicator();
+              try {
+                firebaseDb.ref(`ticketImages/${toCloudKey(targetId)}`).set(compressedDataUrl)
+                  .then(() => {
+                    lastSyncError = '';
+                    lastSyncedAt = Date.now();
+                    stopSyncingIndicator();
+                    showToast('☁️ 截圖已同步至雲端，旅伴也能看到囉！');
+                  })
+                  .catch((err) => {
+                    lastSyncError = err && err.message ? err.message : '截圖同步失敗';
+                    stopSyncingIndicator();
+                    showToast('已存於本機，恢復連線後可再同步');
+                  });
+              } catch (syncErr) {
+                stopSyncingIndicator();
+                showToast('已存於本機（離線快取）');
+              }
             } else {
               showToast('已儲存車票截圖（離線快取）');
             }
@@ -1803,7 +1965,9 @@
 
     function deleteTicketImage(ticketId) {
       ImageDB.remove(ticketId).then(() => {
-        if (firebaseDb) firebaseDb.ref(`ticketImages/${ticketId}`).remove().catch(() => {});
+        if (firebaseDb) {
+          try { firebaseDb.ref(`ticketImages/${toCloudKey(ticketId)}`).remove().catch(() => {}); } catch (e) {}
+        }
         closeModal('lightbox-modal');
         renderMain();
         updateSyncStatusUI();
@@ -1894,12 +2058,29 @@
         showToast('尚未連線至雲端資料庫');
         return;
       }
-      pushTripDataToCloud(false);
+      pushTripDataToCloud(false, true);
       Object.keys(ticketImages).forEach((id) => {
         if (ticketImages[id]) {
-          firebaseDb.ref(`ticketImages/${id}`).set(ticketImages[id]).catch(() => {});
+          try { firebaseDb.ref(`ticketImages/${toCloudKey(id)}`).set(ticketImages[id]).catch(() => {}); } catch (e) {}
         }
       });
+    }
+
+    function restoreLocalBackup() {
+      try {
+        const raw = localStorage.getItem(BACKUP_KEY);
+        if (!raw) {
+          showToast('沒有找到本機備份');
+          return;
+        }
+        appState = normalizeTripData(JSON.parse(raw));
+        saveAppState();
+        closeModal('sync-modal');
+        renderMain();
+        showToast('🛟 已還原本機備份並同步至雲端！');
+      } catch (e) {
+        showToast('備份還原失敗');
+      }
     }
 
     function copyShareCode() {
