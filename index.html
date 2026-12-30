@@ -185,24 +185,27 @@
       </div>
       <form id="itinerary-form" onsubmit="saveItineraryItem(event)" class="space-y-3.5">
         <input type="hidden" id="item-id">
-        <div class="grid grid-cols-3 gap-3">
-          <div class="col-span-1">
-            <label class="block text-xs font-semibold text-slate-600 mb-1">時間</label>
-            <input type="text" id="item-time" placeholder="如 10:30" class="w-full px-3 py-2.5 rounded-xl border border-sky-200 bg-sky-50/40 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
+        <div>
+          <div class="grid grid-cols-3 gap-3">
+            <div class="col-span-1">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">時間</label>
+              <input type="text" id="item-time" placeholder="如 09:30 或 下午" class="w-full px-3 py-2.5 rounded-xl border border-sky-200 bg-sky-50/40 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
+            </div>
+            <div class="col-span-2">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">分類 / 交通標籤</label>
+              <select id="item-tag" class="w-full px-3 py-2.5 rounded-xl border border-sky-200 bg-sky-50/40 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
+                <option value="景點">📍 景點</option>
+                <option value="美食">🍜 美食</option>
+                <option value="購物">🛍️ 購物</option>
+                <option value="JR 周遊券">🚄 JR 周遊券</option>
+                <option value="刷西瓜卡">🐧 刷西瓜卡</option>
+                <option value="免費接駁">🚌 免費接駁</option>
+                <option value="航班">✈️ 航班</option>
+                <option value="提醒">⚠️ 重要提醒</option>
+              </select>
+            </div>
           </div>
-          <div class="col-span-2">
-            <label class="block text-xs font-semibold text-slate-600 mb-1">分類 / 交通標籤</label>
-            <select id="item-tag" class="w-full px-3 py-2.5 rounded-xl border border-sky-200 bg-sky-50/40 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
-              <option value="景點">📍 景點</option>
-              <option value="美食">🍜 美食</option>
-              <option value="購物">🛍️ 購物</option>
-              <option value="JR 周遊券">🚄 JR 周遊券</option>
-              <option value="刷西瓜卡">🐧 刷西瓜卡</option>
-              <option value="免費接駁">🚌 免費接駁</option>
-              <option value="航班">✈️ 航班</option>
-              <option value="提醒">⚠️ 重要提醒</option>
-            </select>
-          </div>
+          <p class="text-[11px] text-sky-600 mt-1">⏱️ 儲存後會自動依時間排序（支援 08:30、09:30–11:00 或 上午/下午）</p>
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">景點 / 活動名稱 <span class="text-rose-500">*</span></label>
@@ -639,20 +642,91 @@
     let pendingUploadTicketId = null;
     let currentLightboxTicketId = null;
 
+    // ---------------------------------------------------------
+    // 智慧時間解析與自動排序
+    // ---------------------------------------------------------
+    function parseTimeToMinutes(timeStr) {
+      if (!timeStr || !String(timeStr).trim()) return 9999;
+
+      // 正規化全形冒號與全形數字
+      let s = String(timeStr).trim()
+        .replace(/：/g, ':')
+        .replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
+
+      const isPM = /(下午|晚上|夜晚|傍晚|午後|pm)/i.test(s);
+      const isAM = /(上午|早上|早晨|清晨|am)/i.test(s);
+
+      // 1. 優先比對 H:MM 或 HH:MM（支援 09:30–11:14、下午 2:30 等）
+      const hmMatch = s.match(/(\d{1,2})\s*:\s*(\d{2})/);
+      if (hmMatch) {
+        let h = parseInt(hmMatch[1], 10);
+        const m = parseInt(hmMatch[2], 10);
+        if (isPM && h < 12) h += 12;
+        if (isAM && h === 12) h = 0;
+        return h * 60 + m;
+      }
+
+      // 2. 比對中文幾點幾分（如 3點半、晚上8點）
+      const cnClockMatch = s.match(/(\d{1,2})\s*點\s*(半|\d{1,2})?/);
+      if (cnClockMatch) {
+        let h = parseInt(cnClockMatch[1], 10);
+        let m = 0;
+        if (cnClockMatch[2] === '半') m = 30;
+        else if (cnClockMatch[2]) m = parseInt(cnClockMatch[2], 10);
+        if (isPM && h < 12) h += 12;
+        if (isAM && h === 12) h = 0;
+        return h * 60 + m;
+      }
+
+      // 3. 比對中文時段關鍵字
+      const keywords = [
+        { regex: /清晨|一大早/, mins: 360 },
+        { regex: /早上|早晨|早餐/, mins: 480 },
+        { regex: /上午/, mins: 570 },
+        { regex: /中午|午餐/, mins: 720 },
+        { regex: /午後/, mins: 810 },
+        { regex: /下午/, mins: 870 },
+        { regex: /傍晚|黃昏/, mins: 1020 },
+        { regex: /晚餐/, mins: 1110 },
+        { regex: /晚上|夜晚|夜景/, mins: 1170 },
+        { regex: /宵夜|深夜/, mins: 1320 }
+      ];
+      for (const kw of keywords) {
+        if (kw.regex.test(s)) return kw.mins;
+      }
+
+      // 4. 無法辨識的文字排在有時間的後面、空白的前面
+      return 9998;
+    }
+
+    function sortDayItinerary(dayKey, targetItinerary = appState.itinerary) {
+      if (!targetItinerary || !Array.isArray(targetItinerary[dayKey])) return;
+      targetItinerary[dayKey].sort((a, b) => parseTimeToMinutes(a.time) - parseTimeToMinutes(b.time));
+    }
+
+    function sortAllItineraries(targetItinerary = appState.itinerary) {
+      if (!targetItinerary) return;
+      Object.keys(targetItinerary).forEach(dayKey => sortDayItinerary(dayKey, targetItinerary));
+    }
+
     function loadAppState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          return {
+          const merged = {
             ...JSON.parse(JSON.stringify(DEFAULT_DATA)),
             ...parsed
           };
+          sortAllItineraries(merged.itinerary);
+          return merged;
         }
       } catch (e) {
         console.error('讀取本機資料失敗', e);
       }
-      return JSON.parse(JSON.stringify(DEFAULT_DATA));
+      const fallback = JSON.parse(JSON.stringify(DEFAULT_DATA));
+      sortAllItineraries(fallback.itinerary);
+      return fallback;
     }
 
     function saveAppState() {
@@ -1196,7 +1270,8 @@
             time, tag, title, note, mapUrl, isAlert
           };
         }
-        showToast('已更新行程');
+        sortDayItinerary(selectedDay);
+        showToast('已更新並依時間排序');
       } else {
         appState.itinerary[selectedDay].push({
           id: 'item-' + Date.now(),
@@ -1205,7 +1280,8 @@
           done: false,
           isAlert
         });
-        showToast('已新增行程，Google Maps 連結已自動建立！');
+        sortDayItinerary(selectedDay);
+        showToast('已新增並依時間排序，Google Maps 連結已建立！');
       }
 
       saveAppState();
@@ -1452,6 +1528,7 @@
         appState.itinerary = decoded.itinerary;
         appState.tickets = decoded.tickets;
         if (decoded.checklist) appState.checklist = decoded.checklist;
+        sortAllItineraries();
         saveAppState();
         closeModal('sync-modal');
         renderMain();
