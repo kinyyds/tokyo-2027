@@ -3,9 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="東京2027">
+  <meta name="theme-color" content="#e0f2fe">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2338bdf8'/%3E%3Cstop offset='100%25' stop-color='%230284c7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='128' height='128' rx='28' fill='url(%23g)'/%3E%3Cg stroke='%23ffffff' stroke-width='7' stroke-linecap='round' stroke-linejoin='round' fill='none'%3E%3Cpath d='M64 20v88M20 64h88M32.9 32.9l62.2 62.2M95.1 32.9L32.9 95.1M52 28l12 12 12-12M52 100l12-12 12 12M28 52l12 12-12 12M100 52L88 64l12 12'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2338bdf8'/%3E%3Cstop offset='100%25' stop-color='%230284c7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='128' height='128' rx='28' fill='url(%23g)'/%3E%3Cg stroke='%23ffffff' stroke-width='7' stroke-linecap='round' stroke-linejoin='round' fill='none'%3E%3Cpath d='M64 20v88M20 64h88M32.9 32.9l62.2 62.2M95.1 32.9L32.9 95.1M52 28l12 12 12-12M52 100l12-12 12 12M28 52l12 12-12 12M100 52L88 64l12 12'/%3E%3C/g%3E%3C/svg%3E">
   <title>2027 東京冬旅 1/13–1/20</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Firebase v10 Compat SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <!-- Google Fonts: Noto Sans TC -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -148,7 +157,13 @@
           </svg>
         </div>
         <div>
-          <h1 class="text-base font-bold text-slate-800 tracking-wide leading-tight">2027 東京冬旅</h1>
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-base font-bold text-slate-800 tracking-wide leading-tight">2027 東京冬旅</h1>
+            <button onclick="openSyncModal()" id="sync-status-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-700 border border-sky-200 transition active:scale-95" title="查看雲端同步狀態">
+              <span class="w-1.5 h-1.5 rounded-full bg-sky-500 animate-pulse"></span>
+              <span>連線中</span>
+            </button>
+          </div>
           <p class="text-[11px] font-medium text-sky-600 tracking-wider">1/13 (三) – 1/20 (三) ❄️ 8天7夜</p>
         </div>
       </div>
@@ -159,9 +174,9 @@
           <span>💴</span>
           <span>匯率</span>
         </button>
-        <button onclick="openSyncModal()" class="p-2 rounded-xl bg-white/80 hover:bg-sky-100/80 active:scale-95 text-slate-600 border border-sky-100 transition" title="行程備份與分享給旅伴">
+        <button onclick="openSyncModal()" class="p-2 rounded-xl bg-white/80 hover:bg-sky-100/80 active:scale-95 text-sky-600 border border-sky-100 transition" title="雲端同步狀態與備份">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/>
           </svg>
         </button>
       </div>
@@ -379,30 +394,53 @@
     </div>
   </div>
 
-  <!-- 5. 行程備份與分享（同步給旅伴）彈窗 -->
+  <!-- 5. 雲端同步狀態與備份彈窗 -->
   <div id="sync-modal" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-sky-100 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-3">
-        <h3 class="text-lg font-bold text-slate-800">🔄 行程同步與備份</h3>
+        <h3 class="text-lg font-bold text-slate-800">☁️ 雲端即時同步管理</h3>
         <button onclick="closeModal('sync-modal')" class="p-1.5 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200">✕</button>
       </div>
+
+      <!-- 雲端連線資訊卡 -->
+      <div class="bg-sky-50/80 border border-sky-200/80 rounded-2xl p-3.5 mb-4 space-y-2">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-semibold text-slate-600">連線狀態</span>
+          <span id="modal-sync-status" class="font-bold text-sky-700">連線中...</span>
+        </div>
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-semibold text-slate-600">最後同步時間</span>
+          <span id="modal-sync-time" class="font-mono text-slate-700">尚未同步</span>
+        </div>
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-semibold text-slate-600">已同步車票截圖</span>
+          <span id="modal-sync-images" class="font-bold text-sky-700">0 張</span>
+        </div>
+      </div>
+
       <p class="text-xs text-slate-500 mb-4 leading-relaxed">
-        因為這是部署在 GitHub Pages 的純靜態網頁，你可以把新增的 1/18、1/19 行程複製成「設定碼」傳到 LINE 給旅伴，對方貼上就能一鍵同步！<br>
-        <span class="text-sky-600 font-medium">※ 車票截圖僅安全保存在各自手機本機中，不會被匯出。</span>
+        已串接 Firebase 即時資料庫！你跟 Muse 任一方新增行程、拖拉排序、打勾或上傳車票截圖，雙方手機都會自動即時更新，沒網路時也能離線查看快取。
       </p>
 
       <div class="space-y-4">
-        <button onclick="copyShareCode()" class="w-full py-3 rounded-2xl bg-sky-500 hover:bg-sky-600 active:scale-[0.98] text-white font-semibold text-sm shadow-md shadow-sky-200 transition">
-          📋 複製目前行程設定碼（傳給旅伴）
+        <button onclick="forcePushToCloud()" class="w-full py-3 rounded-2xl bg-sky-500 hover:bg-sky-600 active:scale-[0.98] text-white font-semibold text-sm shadow-md shadow-sky-200 transition">
+          ☁️ 將目前畫面強制同步至雲端
         </button>
 
-        <div class="border-t border-slate-100 pt-3">
-          <label class="block text-xs font-semibold text-slate-700 mb-1.5">匯入旅伴的行程設定碼</label>
-          <textarea id="import-code-input" rows="3" placeholder="在此貼上行程設定碼..." class="w-full px-3 py-2 rounded-xl border border-sky-200 bg-sky-50/30 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-sky-400"></textarea>
-          <button onclick="importShareCode()" class="mt-2 w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-semibold text-sm transition">
-            📥 覆蓋並匯入行程
-          </button>
-        </div>
+        <details class="border-t border-slate-100 pt-3">
+          <summary class="text-xs font-semibold text-slate-500 cursor-pointer select-none hover:text-sky-600">進階：手動匯出 / 匯入文字備份碼</summary>
+          <div class="mt-3 space-y-3">
+            <button onclick="copyShareCode()" class="w-full py-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-semibold text-xs transition">
+              📋 複製行程備份碼
+            </button>
+            <div>
+              <textarea id="import-code-input" rows="2" placeholder="在此貼上備份碼..." class="w-full px-3 py-2 rounded-xl border border-sky-200 bg-sky-50/30 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-sky-400"></textarea>
+              <button onclick="importShareCode()" class="mt-2 w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-semibold text-xs transition">
+                📥 覆蓋並匯入備份碼（同步至雲端）
+              </button>
+            </div>
+          </div>
+        </details>
 
         <!-- 重置為預設行程（含二次確認防呆） -->
         <div class="border-t border-slate-100 pt-3">
@@ -412,7 +450,7 @@
             </button>
           </div>
           <div id="reset-step-2" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-3 text-center space-y-2">
-            <p class="text-xs font-bold text-rose-700">確定要重置嗎？這會清除你手動新增的行程文字。</p>
+            <p class="text-xs font-bold text-rose-700">確定要重置嗎？這會連同雲端一起恢復成預設行程。</p>
             <div class="flex gap-2">
               <button onclick="cancelResetConfirm()" class="flex-1 py-2 rounded-xl bg-white text-slate-600 text-xs font-semibold border border-slate-200">取消</button>
               <button onclick="executeReset()" class="flex-1 py-2 rounded-xl bg-rose-500 text-white text-xs font-semibold">確定重置</button>
@@ -447,7 +485,8 @@
     const DEFAULT_DATA = {
       rate: 0.215,
       customOrderDays: {},
-      customOrderTickets: false,
+      customTicketOrder: false,
+      updatedAt: 0,
       itinerary: {
         '1/13': [
           {
@@ -660,8 +699,23 @@
     };
 
     // ---------------------------------------------------------
-    // 2. 狀態管理與 LocalStorage / IndexedDB 持久化
+    // 2. Firebase 即時同步 ＋ LocalStorage / IndexedDB 離線快取
     // ---------------------------------------------------------
+    const firebaseConfig = {
+      apiKey: "AIzaSyCH63b3JFEIGOe7oc7MZubtSKpIpaOAGVA",
+      authDomain: "tokyo-2027-715b8.firebaseapp.com",
+      databaseURL: "https://tokyo-2027-715b8-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "tokyo-2027-715b8",
+      storageBucket: "tokyo-2027-715b8.firebasestorage.app",
+      messagingSenderId: "458306877352",
+      appId: "1:458306877352:web:8853a7d999628946790f9d"
+    };
+
+    let firebaseDb = null;
+    let isCloudConnected = false;
+    let isSyncingNow = false;
+    let lastSyncedAt = 0;
+
     const STORAGE_KEY = 'tokyo_winter_2027_v1';
     let appState = loadAppState();
     let activeTab = 'timeline';
@@ -670,25 +724,213 @@
     let pendingUploadTicketId = null;
     let currentLightboxTicketId = null;
 
-    // ---------------------------------------------------------
-    // 智慧時間與票券解析、預設自動排序
-    // ---------------------------------------------------------
+    function toArraySafe(val, fallback = []) {
+      if (Array.isArray(val)) return val.filter(Boolean);
+      if (val && typeof val === 'object') return Object.values(val).filter(Boolean);
+      return JSON.parse(JSON.stringify(fallback));
+    }
+
+    function normalizeTripData(raw) {
+      const base = JSON.parse(JSON.stringify(DEFAULT_DATA));
+      if (!raw || typeof raw !== 'object') return base;
+
+      const normalizedItinerary = {};
+      DAYS_META.forEach(d => {
+        const dayVal = raw.itinerary ? raw.itinerary[d.key] : undefined;
+        if (dayVal === undefined) {
+          normalizedItinerary[d.key] = [];
+        } else {
+          normalizedItinerary[d.key] = toArraySafe(dayVal, []);
+        }
+      });
+
+      const merged = {
+        rate: typeof raw.rate === 'number' && raw.rate > 0 ? raw.rate : base.rate,
+        customOrderDays: raw.customOrderDays && typeof raw.customOrderDays === 'object' ? raw.customOrderDays : {},
+        customTicketOrder: !!(raw.customTicketOrder ?? raw.customOrderTickets),
+        updatedAt: raw.updatedAt || 0,
+        itinerary: normalizedItinerary,
+        flights: raw.flights ? toArraySafe(raw.flights, base.flights) : base.flights,
+        tickets: raw.tickets ? toArraySafe(raw.tickets, base.tickets) : base.tickets,
+        checklist: raw.checklist ? toArraySafe(raw.checklist, base.checklist) : base.checklist
+      };
+      applyDefaultSortsIfNeeded(merged);
+      return merged;
+    }
+
+    function updateSyncStatusUI() {
+      const badge = document.getElementById('sync-status-badge');
+      const modalStatus = document.getElementById('modal-sync-status');
+      const modalTime = document.getElementById('modal-sync-time');
+      const modalImages = document.getElementById('modal-sync-images');
+
+      if (badge) {
+        if (isSyncingNow) {
+          badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-700 border border-sky-200 transition active:scale-95';
+          badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-sky-500 animate-ping"></span><span>同步中...</span>';
+        } else if (isCloudConnected) {
+          badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 border border-emerald-200 transition active:scale-95';
+          badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span><span>即時同步</span>';
+        } else {
+          badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200 transition active:scale-95';
+          badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span><span>離線快取</span>';
+        }
+      }
+
+      if (modalStatus) {
+        modalStatus.textContent = isSyncingNow ? '🔄 同步寫入中...' : (isCloudConnected ? '🟢 已連線（即時同步中）' : '🟠 離線模式（使用本機快取）');
+      }
+      if (modalTime) {
+        modalTime.textContent = lastSyncedAt
+          ? new Date(lastSyncedAt).toLocaleString('zh-TW', { hour12: false, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' })
+          : '尚未同步';
+      }
+      if (modalImages) {
+        modalImages.textContent = `${Object.keys(ticketImages).length} 張`;
+      }
+    }
+
+    function initFirebaseSync() {
+      try {
+        if (typeof firebase === 'undefined') {
+          isCloudConnected = false;
+          updateSyncStatusUI();
+          return;
+        }
+        if (!firebase.apps.length) {
+          firebase.initializeApp(firebaseConfig);
+        }
+        firebaseDb = firebase.database();
+
+        // 1. 監聽連線狀態
+        firebaseDb.ref('.info/connected').on('value', (snap) => {
+          isCloudConnected = !!snap.val();
+          updateSyncStatusUI();
+        });
+
+        // 2. 監聽行程與票券文字資料
+        firebaseDb.ref('tripData').on('value', (snap) => {
+          const val = snap.val();
+          if (!val) {
+            // 全新雲端資料庫：自動將目前本機資料上傳作為初始種子
+            pushTripDataToCloud(true);
+            return;
+          }
+          appState = normalizeTripData(val);
+          lastSyncedAt = val.updatedAt || Date.now();
+          saveLocalOnly();
+          renderMain();
+          updateSyncStatusUI();
+        }, (err) => {
+          console.error('Firebase 讀取失敗', err);
+          isCloudConnected = false;
+          updateSyncStatusUI();
+        });
+
+        // 3. 監聽車票與機票截圖即時同步
+        const imgRef = firebaseDb.ref('ticketImages');
+        imgRef.once('value').then((snap) => {
+          const cloudImgs = snap.val() || {};
+          // 將本機既有但雲端還沒有的截圖自動補傳到雲端
+          Object.keys(ticketImages).forEach((id) => {
+            if (!cloudImgs[id] && ticketImages[id]) {
+              imgRef.child(id).set(ticketImages[id]).catch(() => {});
+            }
+          });
+        }).catch(() => {});
+
+        imgRef.on('child_added', (snap) => {
+          const id = snap.key;
+          const dataUrl = snap.val();
+          if (id && dataUrl && ticketImages[id] !== dataUrl) {
+            ImageDB.save(id, dataUrl).then(() => {
+              if (activeTab === 'tickets') renderMain();
+              if (currentLightboxTicketId === id && !document.getElementById('lightbox-modal').classList.contains('hidden')) {
+                document.getElementById('lightbox-img').src = dataUrl;
+              }
+              updateSyncStatusUI();
+            });
+          }
+        });
+
+        imgRef.on('child_changed', (snap) => {
+          const id = snap.key;
+          const dataUrl = snap.val();
+          if (id && dataUrl && ticketImages[id] !== dataUrl) {
+            ImageDB.save(id, dataUrl).then(() => {
+              if (activeTab === 'tickets') renderMain();
+              if (currentLightboxTicketId === id && !document.getElementById('lightbox-modal').classList.contains('hidden')) {
+                document.getElementById('lightbox-img').src = dataUrl;
+              }
+              updateSyncStatusUI();
+            });
+          }
+        });
+
+        imgRef.on('child_removed', (snap) => {
+          const id = snap.key;
+          if (id && ticketImages[id]) {
+            ImageDB.remove(id).then(() => {
+              if (currentLightboxTicketId === id) closeModal('lightbox-modal');
+              if (activeTab === 'tickets') renderMain();
+              updateSyncStatusUI();
+            });
+          }
+        });
+      } catch (e) {
+        console.error('Firebase 初始化失敗', e);
+        isCloudConnected = false;
+        updateSyncStatusUI();
+      }
+    }
+
+    function pushTripDataToCloud(silent = false) {
+      if (!firebaseDb) return Promise.resolve();
+      isSyncingNow = true;
+      updateSyncStatusUI();
+      appState.updatedAt = Date.now();
+      saveLocalOnly();
+
+      const payload = {
+        rate: appState.rate,
+        customOrderDays: appState.customOrderDays || {},
+        customTicketOrder: !!appState.customTicketOrder,
+        itinerary: appState.itinerary,
+        flights: appState.flights,
+        tickets: appState.tickets,
+        checklist: appState.checklist,
+        updatedAt: appState.updatedAt
+      };
+
+      return firebaseDb.ref('tripData').set(payload)
+        .then(() => {
+          lastSyncedAt = appState.updatedAt;
+          isSyncingNow = false;
+          updateSyncStatusUI();
+          if (!silent) showToast('☁️ 已同步至雲端');
+        })
+        .catch((err) => {
+          console.error('雲端寫入失敗', err);
+          isSyncingNow = false;
+          updateSyncStatusUI();
+          if (!silent) showToast('目前離線，已先儲存於本機');
+        });
+    }
+
     function parseTimeMinutes(timeStr) {
       if (!timeStr || !String(timeStr).trim()) return 9999;
-
-      // 正規化全形冒號與全形數字
       let s = String(timeStr).trim()
-        .replace(/：/g, ':')
-        .replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
+        .replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+        .replace(/：/g, ':');
 
-      const isPM = /(下午|晚上|夜晚|傍晚|午後|pm)/i.test(s);
-      const isAM = /(上午|早上|早晨|清晨|am)/i.test(s);
+      const isPM = /(下午|午後|晚上|傍晚|晚間|pm|p\.m\.)/i.test(s);
+      const isAM = /(上午|早上|清晨|凌晨|am|a\.m\.)/i.test(s);
 
-      // 1. 優先比對 H:MM 或 HH:MM（支援 09:30–11:14、下午 2:30 等，取起始時間）
-      const hmMatch = s.match(/(\d{1,2})\s*:\s*(\d{2})/);
-      if (hmMatch) {
-        let h = parseInt(hmMatch[1], 10);
-        const m = parseInt(hmMatch[2], 10);
+      // 1. 比對標準時間 HH:MM（包含區間如 09:30–11:14，取第一個出發時間）
+      const clockMatch = s.match(/(\d{1,2})\s*:\s*(\d{2})/);
+      if (clockMatch) {
+        let h = parseInt(clockMatch[1], 10);
+        const m = parseInt(clockMatch[2], 10);
         if (isPM && h < 12) h += 12;
         if (isAM && h === 12) h = 0;
         return h * 60 + m;
@@ -778,7 +1020,7 @@
           if (!customDays[dayKey]) sortDayItinerary(dayKey, targetState);
         });
       }
-      if (!targetState.customOrderTickets) {
+      if (!targetState.customTicketOrder) {
         sortTickets(targetState);
       }
     }
@@ -794,8 +1036,8 @@
     }
 
     function resetTicketSort() {
-      const wasCustom = !!appState.customOrderTickets;
-      appState.customOrderTickets = false;
+      const wasCustom = !!appState.customTicketOrder;
+      appState.customTicketOrder = false;
       sortTickets();
       saveAppState();
       renderMain();
@@ -806,15 +1048,7 @@
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
-          const parsed = JSON.parse(raw);
-          const merged = {
-            ...JSON.parse(JSON.stringify(DEFAULT_DATA)),
-            ...parsed,
-            customOrderDays: parsed.customOrderDays || {},
-            customOrderTickets: !!parsed.customOrderTickets
-          };
-          applyDefaultSortsIfNeeded(merged);
-          return merged;
+          return normalizeTripData(JSON.parse(raw));
         }
       } catch (e) {
         console.error('讀取本機資料失敗', e);
@@ -824,12 +1058,17 @@
       return fallback;
     }
 
-    function saveAppState() {
+    function saveLocalOnly() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
       } catch (e) {
         console.error('儲存本機資料失敗', e);
       }
+    }
+
+    function saveAppState() {
+      saveLocalOnly();
+      pushTripDataToCloud(true);
     }
 
     // IndexedDB 封裝（專門存高畫質車票截圖，不怕 localStorage 爆容量）
@@ -1251,7 +1490,7 @@
                 </button>
               </div>
               <div class="flex items-center">
-                ${appState.customOrderTickets
+                ${appState.customTicketOrder
                   ? `<button onclick="resetTicketSort()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-800 border border-amber-200 text-[11px] font-bold transition active:scale-95">↺ 恢復日期排序</button>`
                   : `<button onclick="resetTicketSort()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/80 hover:bg-sky-50 text-sky-600 border border-sky-100 text-[11px] font-medium transition active:scale-95">⇅ 依日期去回排序 · 可拖拉</button>`
                 }
@@ -1464,15 +1703,15 @@
         if (idx !== -1) {
           appState.tickets[idx] = { ...appState.tickets[idx], date, status, name, route, seat, note };
         }
-        if (!appState.customOrderTickets) sortTickets();
-        showToast(appState.customOrderTickets ? '已更新車票（維持自訂排序）' : '已更新並依日期去回排序');
+        if (!appState.customTicketOrder) sortTickets();
+        showToast(appState.customTicketOrder ? '已更新車票（維持自訂排序）' : '已更新並依日期去回排序');
       } else {
         appState.tickets.push({
           id: 'tk-' + Date.now(),
           date, status, name, route, seat, note
         });
-        if (!appState.customOrderTickets) sortTickets();
-        showToast(appState.customOrderTickets ? '已新增車票至尾端' : '已新增並依日期去回排序');
+        if (!appState.customTicketOrder) sortTickets();
+        showToast(appState.customTicketOrder ? '已新增車票至尾端' : '已新增並依日期去回排序');
       }
 
       saveAppState();
@@ -1483,6 +1722,7 @@
     function deleteTicket(id) {
       appState.tickets = appState.tickets.filter(t => t.id !== id);
       ImageDB.remove(id);
+      if (firebaseDb) firebaseDb.ref(`ticketImages/${id}`).remove().catch(() => {});
       saveAppState();
       renderMain();
       showToast('已刪除車票');
@@ -1498,13 +1738,15 @@
     function handleImageUpload(e) {
       const file = e.target.files[0];
       if (!file || !pendingUploadTicketId) return;
+      const targetId = pendingUploadTicketId;
+      showToast('📤 正在壓縮並同步截圖至雲端...');
 
       const reader = new FileReader();
       reader.onload = (event) => {
         const img = new Image();
         img.onload = () => {
-          // 適度壓縮至寬度 1400px 以內，確保 QR Code 與文字超清晰又不佔空間
-          const MAX_WIDTH = 1400;
+          // 壓縮至寬度 1200px 以內、品質 0.78，確保 QR Code 清晰且雲端同步流暢
+          const MAX_WIDTH = 1200;
           let width = img.width;
           let height = img.height;
           if (width > MAX_WIDTH) {
@@ -1516,14 +1758,33 @@
           canvas.height = height;
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, width, height);
-          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.78);
 
-          ImageDB.save(pendingUploadTicketId, compressedDataUrl).then(() => {
-            showToast('已儲存車票截圖（離線也能看！）');
-            if (currentLightboxTicketId === pendingUploadTicketId && !document.getElementById('lightbox-modal').classList.contains('hidden')) {
+          ImageDB.save(targetId, compressedDataUrl).then(() => {
+            if (currentLightboxTicketId === targetId && !document.getElementById('lightbox-modal').classList.contains('hidden')) {
               document.getElementById('lightbox-img').src = compressedDataUrl;
             }
             renderMain();
+            updateSyncStatusUI();
+
+            if (firebaseDb) {
+              isSyncingNow = true;
+              updateSyncStatusUI();
+              firebaseDb.ref(`ticketImages/${targetId}`).set(compressedDataUrl)
+                .then(() => {
+                  lastSyncedAt = Date.now();
+                  isSyncingNow = false;
+                  updateSyncStatusUI();
+                  showToast('☁️ 截圖已同步至雲端，旅伴也能看到囉！');
+                })
+                .catch(() => {
+                  isSyncingNow = false;
+                  updateSyncStatusUI();
+                  showToast('已存於本機，恢復連線後可再同步');
+                });
+            } else {
+              showToast('已儲存車票截圖（離線快取）');
+            }
           });
         };
         img.src = event.target.result;
@@ -1542,9 +1803,11 @@
 
     function deleteTicketImage(ticketId) {
       ImageDB.remove(ticketId).then(() => {
+        if (firebaseDb) firebaseDb.ref(`ticketImages/${ticketId}`).remove().catch(() => {});
         closeModal('lightbox-modal');
         renderMain();
-        showToast('已刪除截圖');
+        updateSyncStatusUI();
+        showToast('已刪除截圖並同步至雲端');
       });
     }
 
@@ -1622,7 +1885,21 @@
     function openSyncModal() {
       document.getElementById('import-code-input').value = '';
       cancelResetConfirm();
+      updateSyncStatusUI();
       document.getElementById('sync-modal').classList.remove('hidden');
+    }
+
+    function forcePushToCloud() {
+      if (!firebaseDb) {
+        showToast('尚未連線至雲端資料庫');
+        return;
+      }
+      pushTripDataToCloud(false);
+      Object.keys(ticketImages).forEach((id) => {
+        if (ticketImages[id]) {
+          firebaseDb.ref(`ticketImages/${id}`).set(ticketImages[id]).catch(() => {});
+        }
+      });
     }
 
     function copyShareCode() {
@@ -1632,7 +1909,7 @@
           tickets: appState.tickets,
           checklist: appState.checklist,
           customOrderDays: appState.customOrderDays || {},
-          customOrderTickets: !!appState.customOrderTickets
+          customTicketOrder: !!appState.customTicketOrder
         };
         const code = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
         const temp = document.createElement('textarea');
@@ -1641,7 +1918,7 @@
         temp.select();
         document.execCommand('copy');
         document.body.removeChild(temp);
-        showToast('已複製行程設定碼！直接貼到 LINE 給旅伴');
+        showToast('已複製行程備份碼');
       } catch (e) {
         showToast('複製失敗，請稍後再試');
       }
@@ -1650,24 +1927,19 @@
     function importShareCode() {
       const raw = document.getElementById('import-code-input').value.trim();
       if (!raw) {
-        showToast('請先貼上行程設定碼');
+        showToast('請先貼上行程備份碼');
         return;
       }
       try {
         const decoded = JSON.parse(decodeURIComponent(escape(atob(raw))));
         if (!decoded.itinerary || !decoded.tickets) throw new Error('格式錯誤');
-        appState.itinerary = decoded.itinerary;
-        appState.tickets = decoded.tickets;
-        if (decoded.checklist) appState.checklist = decoded.checklist;
-        appState.customOrderDays = decoded.customOrderDays || {};
-        appState.customOrderTickets = !!decoded.customOrderTickets;
-        applyDefaultSortsIfNeeded();
+        appState = normalizeTripData({ ...appState, ...decoded });
         saveAppState();
         closeModal('sync-modal');
         renderMain();
-        showToast('🎉 行程已成功同步！');
+        showToast('🎉 已匯入並同步至雲端！');
       } catch (e) {
-        showToast('設定碼格式無效，請確認是否複製完整');
+        showToast('備份碼格式無效，請確認是否複製完整');
       }
     }
 
@@ -1689,8 +1961,6 @@
       showToast('已重置為預設行程');
     }
 
-    // ---------------------------------------------------------
-    // 10. 初始化啟動
     // ---------------------------------------------------------
     // 10. 手機＋電腦原生 Pointer Events 拖拉自訂排序引擎
     // ---------------------------------------------------------
@@ -1780,7 +2050,7 @@
           } else if (dragType === 'tickets') {
             const map = new Map(appState.tickets.map(t => [t.id, t]));
             appState.tickets = newOrder.map(id => map.get(id)).filter(Boolean);
-            appState.customOrderTickets = true;
+            appState.customTicketOrder = true;
           }
           saveAppState();
           renderMain();
@@ -1844,6 +2114,7 @@
       initDragController();
       ImageDB.init().then(() => {
         if (activeTab === 'tickets') renderMain();
+        initFirebaseSync();
       });
     });
   </script>
