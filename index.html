@@ -1,16 +1,15 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <link rel="manifest" href="./manifest.json">
   <meta name="theme-color" content="#e0f2fe">
   <link rel="icon" type="image/png" sizes="512x512" href="./icon.png?v=2">
   <link rel="apple-touch-icon" href="./icon.png?v=2">
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="東京2027">
-  <meta name="theme-color" content="#e0f2fe">
   <title>2027 東京冬旅 1/13–1/20</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -208,7 +207,7 @@
           <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
           </svg>
-          <span class="text-[11px] font-semibold">機場 SOP</span>
+          <span class="text-[11px] font-semibold">注意事項</span>
         </button>
       </div>
     </nav>
@@ -275,6 +274,44 @@
     </div>
   </div>
 
+  <!-- 1.5 編輯每日標題與徽章彈窗 -->
+  <div id="day-meta-modal" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-sky-100 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="day-meta-modal-title" class="text-lg font-bold text-slate-800">編輯當日標題</h3>
+        <button onclick="closeModal('day-meta-modal')" class="p-1.5 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200">✕</button>
+      </div>
+      <form id="day-meta-form" onsubmit="saveDayMeta(event)" class="space-y-3.5">
+        <input type="hidden" id="day-meta-key">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">主標題 <span class="text-rose-500">*</span></label>
+          <input type="text" id="day-meta-title" required placeholder="例如：池袋・澀谷逛街日" class="w-full px-3 py-2.5 rounded-xl border border-sky-200 bg-sky-50/40 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">右側小徽章（選填）</label>
+          <input type="text" id="day-meta-badge" placeholder="例如：🛍️ 逛街（留空則不顯示）" class="w-full px-3 py-2.5 rounded-xl border border-sky-200 bg-sky-50/40 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
+          <!-- 快速選擇徽章 -->
+          <div class="flex flex-wrap gap-1.5 mt-2">
+            <button type="button" onclick="pickDayBadge('✨ 待排')" class="px-2.5 py-1 rounded-full bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-medium active:scale-95 transition">✨ 待排</button>
+            <button type="button" onclick="pickDayBadge('🛍️ 逛街')" class="px-2.5 py-1 rounded-full bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-medium active:scale-95 transition">🛍️ 逛街</button>
+            <button type="button" onclick="pickDayBadge('🍜 美食')" class="px-2.5 py-1 rounded-full bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-medium active:scale-95 transition">🍜 美食</button>
+            <button type="button" onclick="pickDayBadge('🗼 市區')" class="px-2.5 py-1 rounded-full bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-medium active:scale-95 transition">🗼 市區</button>
+            <button type="button" onclick="pickDayBadge('🗻 富士山')" class="px-2.5 py-1 rounded-full bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-medium active:scale-95 transition">🗻 富士山</button>
+            <button type="button" onclick="pickDayBadge('❄️ 獨旅')" class="px-2.5 py-1 rounded-full bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-medium active:scale-95 transition">❄️ 獨旅</button>
+            <button type="button" onclick="pickDayBadge('🌲 輕井澤')" class="px-2.5 py-1 rounded-full bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-medium active:scale-95 transition">🌲 輕井澤</button>
+            <button type="button" onclick="pickDayBadge('✈️ 回家')" class="px-2.5 py-1 rounded-full bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-medium active:scale-95 transition">✈️ 回家</button>
+            <button type="button" onclick="pickDayBadge('')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200 text-xs font-medium active:scale-95 transition">清除徽章</button>
+          </div>
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="resetSingleDayMeta()" class="px-3 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-semibold text-xs transition">恢復預設</button>
+          <button type="button" onclick="closeModal('day-meta-modal')" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-600 font-semibold text-sm">取消</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-semibold text-sm shadow-md shadow-sky-200">儲存標題</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- 2. 新增 / 編輯車票彈窗 -->
   <div id="ticket-modal" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-sky-100 max-h-[90vh] overflow-y-auto">
@@ -317,6 +354,125 @@
         <div class="flex gap-2.5 pt-2">
           <button type="button" onclick="closeModal('ticket-modal')" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-600 font-semibold text-sm">取消</button>
           <button type="submit" class="flex-1 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-semibold text-sm shadow-md shadow-sky-200">儲存車票</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2.5 新增 / 編輯注意事項分組彈窗 -->
+  <div id="note-group-modal" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-sky-100 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="note-group-modal-title" class="text-lg font-bold text-slate-800">新增分組</h3>
+        <button onclick="closeModal('note-group-modal')" class="p-1.5 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200">✕</button>
+      </div>
+      <form id="note-group-form" onsubmit="saveNoteGroup(event)" class="space-y-3.5">
+        <input type="hidden" id="ng-id">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">分組名稱 <span class="text-rose-500">*</span></label>
+          <input type="text" id="ng-title" required placeholder="例如：🧳 行李打包清單、🛍️ 必買伴手禮" class="w-full px-3 py-2.5 rounded-xl border border-sky-200 bg-sky-50/40 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">副標題說明（選填）</label>
+          <input type="text" id="ng-subtitle" placeholder="簡短說明這個分組的用途" class="w-full px-3 py-2.5 rounded-xl border border-sky-200 bg-sky-50/40 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">清單模式</label>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="cursor-pointer">
+              <input type="radio" name="ng-mode" value="checklist" checked class="peer hidden">
+              <div class="py-2.5 px-3 text-center rounded-xl text-xs font-bold border-2 border-sky-100 bg-sky-50/40 text-slate-600 peer-checked:border-sky-500 peer-checked:bg-sky-50 peer-checked:text-sky-700 transition">☑️ 可打勾清單</div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="ng-mode" value="notes" class="peer hidden">
+              <div class="py-2.5 px-3 text-center rounded-xl text-xs font-bold border-2 border-sky-100 bg-sky-50/40 text-slate-600 peer-checked:border-amber-500 peer-checked:bg-amber-50 peer-checked:text-amber-800 transition">📝 純文字提醒</div>
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">卡片色系</label>
+          <div class="grid grid-cols-5 gap-2">
+            <label class="cursor-pointer">
+              <input type="radio" name="ng-accent" value="sky" checked class="peer hidden">
+              <div class="py-1.5 text-center rounded-xl text-xs font-bold border-2 border-transparent peer-checked:border-sky-600 bg-sky-100 text-sky-800">冰藍</div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="ng-accent" value="emerald" class="peer hidden">
+              <div class="py-1.5 text-center rounded-xl text-xs font-bold border-2 border-transparent peer-checked:border-emerald-600 bg-emerald-100 text-emerald-800">翠綠</div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="ng-accent" value="amber" class="peer hidden">
+              <div class="py-1.5 text-center rounded-xl text-xs font-bold border-2 border-transparent peer-checked:border-amber-600 bg-amber-100 text-amber-800">暖黃</div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="ng-accent" value="rose" class="peer hidden">
+              <div class="py-1.5 text-center rounded-xl text-xs font-bold border-2 border-transparent peer-checked:border-rose-600 bg-rose-100 text-rose-800">粉紅</div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="ng-accent" value="indigo" class="peer hidden">
+              <div class="py-1.5 text-center rounded-xl text-xs font-bold border-2 border-transparent peer-checked:border-indigo-600 bg-indigo-100 text-indigo-800">靛青</div>
+            </label>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-2.5 pt-2 border-t border-slate-100">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">外部連結按鈕文字（選填）</label>
+            <input type="text" id="ng-link-label" placeholder="例如：▶ 觀看教學影片 (YouTube)" class="w-full px-3 py-2 rounded-xl border border-sky-200 bg-sky-50/40 text-xs focus:outline-none focus:ring-2 focus:ring-sky-400">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">外部連結網址（選填）</label>
+            <input type="url" id="ng-link-url" placeholder="https://..." class="w-full px-3 py-2 rounded-xl border border-sky-200 bg-sky-50/40 text-xs focus:outline-none focus:ring-2 focus:ring-sky-400">
+          </div>
+        </div>
+
+        <div class="flex gap-2.5 pt-2">
+          <button type="button" onclick="closeModal('note-group-modal')" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-600 font-semibold text-sm">取消</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-semibold text-sm shadow-md shadow-sky-200">儲存分組</button>
+        </div>
+
+        <!-- 編輯既有分組時顯示兩段式刪除確認 -->
+        <div id="ng-delete-zone" class="hidden border-t border-slate-100 pt-3">
+          <div id="ng-delete-step-1">
+            <button type="button" onclick="showDeleteGroupConfirm()" class="w-full py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-semibold text-xs border border-rose-200 transition">
+              刪除此分組
+            </button>
+          </div>
+          <div id="ng-delete-step-2" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-3 text-center space-y-2">
+            <p class="text-xs font-bold text-rose-700">確定要刪除這個分組與裡面的所有項目嗎？</p>
+            <div class="flex gap-2">
+              <button type="button" onclick="cancelDeleteGroupConfirm()" class="flex-1 py-1.5 rounded-xl bg-white text-slate-600 text-xs font-semibold border border-slate-200">取消</button>
+              <button type="button" onclick="executeDeleteNoteGroup()" class="flex-1 py-1.5 rounded-xl bg-rose-500 text-white text-xs font-semibold">確定刪除</button>
+            </div>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2.6 新增 / 編輯分組內項目彈窗 -->
+  <div id="note-item-modal" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-sky-100 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="note-item-modal-title" class="text-lg font-bold text-slate-800">新增項目</h3>
+        <button onclick="closeModal('note-item-modal')" class="p-1.5 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200">✕</button>
+      </div>
+      <form id="note-item-form" onsubmit="saveNoteItem(event)" class="space-y-3.5">
+        <input type="hidden" id="ni-group-id">
+        <input type="hidden" id="ni-id">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">小標題（選填）</label>
+          <input type="text" id="ni-title" placeholder="例如：🍶 越後湯澤ぽんしゅ館（留空直接顯示內容）" class="w-full px-3 py-2.5 rounded-xl border border-sky-200 bg-sky-50/40 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">內容說明 <span class="text-rose-500">*</span></label>
+          <textarea id="ni-text" rows="3" required placeholder="輸入要攜帶的物品或注意事項（支援換行）..." class="w-full px-3 py-2.5 rounded-xl border border-sky-200 bg-sky-50/40 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400"></textarea>
+        </div>
+        <div class="flex gap-2.5 pt-2">
+          <button type="button" onclick="closeModal('note-item-modal')" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-600 font-semibold text-sm">取消</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-semibold text-sm shadow-md shadow-sky-200">儲存項目</button>
         </div>
       </form>
     </div>
@@ -422,7 +578,7 @@
       </div>
 
       <p class="text-xs text-slate-500 mb-4 leading-relaxed">
-        已串接 Firebase 即時資料庫！你跟 Muse 任一方新增行程、拖拉排序、打勾或上傳車票截圖，雙方手機都會自動即時更新，沒網路時也能離線查看快取。
+        已串接 Firebase 即時資料庫！你跟旅伴任一方新增行程、修改每日標題、編輯注意事項清單、拖拉排序或上傳車票截圖，雙方手機都會自動即時更新，沒網路時也能離線查看快取。
       </p>
 
       <div class="space-y-4">
@@ -476,7 +632,7 @@
   <!-- ==================== 核心邏輯 Script ==================== -->
   <script>
     // ---------------------------------------------------------
-    // 1. 預設行程、票券與 SOP 完整資料
+    // 1. 預設行程、票券與注意事項分組資料
     // ---------------------------------------------------------
     const DAYS_META = [
       { key: '1/13', label: '1/13', week: '三', title: '抵達東京・領票與進市區', badge: '' },
@@ -489,10 +645,86 @@
       { key: '1/20', label: '1/20', week: '三', title: '返程回台灣', badge: '✈️ 回家' },
     ];
 
+    const DEFAULT_CHECKLIST = [
+      { id: 'sop-1', text: '準備好護照正本、訂購信 QR code 截圖、付款信用卡（兩個人都要到場）', done: false },
+      { id: 'sop-2', text: '抵達 T3 後，搭免費聯絡巴士前往 T2 的「空港第2ビル站」B1F', done: false },
+      { id: 'sop-3', text: '尋找有紅色「JR-EAST RAIL PASS」標誌的售票機（注意：營業至 21:45！）', done: false },
+      { id: 'sop-4', text: '機台操作：切中文 → QR 碼掃描 → 掃訂購信 QR code → 掃護照 → 出票', done: false },
+      { id: 'sop-5', text: '現場核對：確認指定席車票（1/14 富士回遊、1/16 淺間等）有一起印出來', done: false },
+      { id: 'sop-6', text: '順便購買 / 儲值西瓜卡（Suica）', done: false }
+    ];
+
+    const DEFAULT_NOTE_GROUPS = [
+      {
+        id: 'grp-sop',
+        title: '🛬 1/13 成田領票 SOP',
+        subtitle: '18:30 抵達 T3，售票機只開到 21:45，照著勾就不會漏！',
+        mode: 'checklist',
+        accent: 'sky',
+        linkUrl: 'https://www.youtube.com/watch?v=sWUVWCBlAcU',
+        linkLabel: '▶ 觀看領票機台教學影片 (YouTube)',
+        items: DEFAULT_CHECKLIST.map(c => ({ id: c.id, title: '', text: c.text, done: !!c.done }))
+      },
+      {
+        id: 'grp-packing',
+        title: '🧳 行李打包清單',
+        subtitle: '冬季東京乾冷，出發前逐項打勾檢查（可自由增刪）',
+        mode: 'checklist',
+        accent: 'emerald',
+        linkUrl: '',
+        linkLabel: '',
+        items: [
+          { id: 'pack-1', title: '', text: '護照正本、機票與車票截圖（確認已離線快取）', done: false },
+          { id: 'pack-2', title: '', text: '付款信用卡（領 JR 周遊券必帶）＆ 日幣現金', done: false },
+          { id: 'pack-3', title: '', text: '日本網卡 / eSIM / 國際漫遊設定', done: false },
+          { id: 'pack-4', title: '', text: '行動電源＆充電線（行動電源務必放隨身手提）', done: false },
+          { id: 'pack-5', title: '', text: '發熱衣、保暖外套、圍巾手套、好走的防滑鞋', done: false },
+          { id: 'pack-6', title: '', text: '保濕乳液、護唇膏、常備藥品', done: false },
+          { id: 'pack-7', title: '', text: '小毛巾（1/15 越後湯澤泡站前免費足湯擦腳用）＆ 折疊購物袋', done: false }
+        ]
+      },
+      {
+        id: 'grp-reminders',
+        title: '⚠️ 旅途必記防呆提醒',
+        subtitle: '重要交通切換、伴手禮規定與早班機提醒',
+        mode: 'notes',
+        accent: 'amber',
+        linkUrl: '',
+        linkLabel: '',
+        items: [
+          {
+            id: 'rem-1',
+            title: '🍶 越後湯澤ぽんしゅ館（1/15）',
+            text: '試飲小杯酒用完記得歸還；如果喜歡，店內有賣同款杯子 ¥253。',
+            done: false
+          },
+          {
+            id: 'rem-2',
+            title: '🧳 買酒托運與免稅規定',
+            text: '八海山、雪男等清酒伴手禮必須放托運行李，入境台灣每人免稅額度為 1 公升。',
+            done: false
+          },
+          {
+            id: 'rem-3',
+            title: '🚌 河口湖交通刷卡切換（1/14）',
+            text: '• 下吉田 → 河口湖（富士急行線普通車）：出示 JR 周遊券\n• 河口湖車站 → 天上山公園（紅線巴士）：刷西瓜卡',
+            done: false
+          },
+          {
+            id: 'rem-4',
+            title: '✈️ 1/20 回程早班機提醒',
+            text: 'GK17 為 09:25 起飛，且位於成田 T3（需從 T2 步行或搭接駁車），從押上出發務必提早出門！',
+            done: false
+          }
+        ]
+      }
+    ];
+
     const DEFAULT_DATA = {
       rate: 0.215,
       customOrderDays: {},
       customTicketOrder: false,
+      dayMetaOverrides: {},
       updatedAt: 0,
       itinerary: {
         '1/13': [
@@ -695,14 +927,8 @@
           note: 'Use a Pass 指定席'
         }
       ],
-      checklist: [
-        { id: 'sop-1', text: '準備好護照正本、訂購信 QR code 截圖、付款信用卡（兩個人都要到場）', done: false },
-        { id: 'sop-2', text: '抵達 T3 後，搭免費聯絡巴士前往 T2 的「空港第2ビル站」B1F', done: false },
-        { id: 'sop-3', text: '尋找有紅色「JR-EAST RAIL PASS」標誌的售票機（注意：營業至 21:45！）', done: false },
-        { id: 'sop-4', text: '機台操作：切中文 → QR 碼掃描 → 掃訂購信 QR code → 掃護照 → 出票', done: false },
-        { id: 'sop-5', text: '現場核對：確認指定席車票（1/14 富士回遊、1/16 淺間等）有一起印出來', done: false },
-        { id: 'sop-6', text: '順便購買 / 儲值西瓜卡（Suica）', done: false }
-      ]
+      checklist: JSON.parse(JSON.stringify(DEFAULT_CHECKLIST)),
+      noteGroups: JSON.parse(JSON.stringify(DEFAULT_NOTE_GROUPS))
     };
 
     // ---------------------------------------------------------
@@ -728,12 +954,32 @@
 
     const STORAGE_KEY = 'tokyo_winter_2027_v1';
     const BACKUP_KEY = 'tokyo_winter_2027_backup_v1';
+    const COLLAPSED_KEY = 'tokyo_winter_2027_collapsed_v1';
+
+    let collapsedGroups = loadCollapsedGroups();
     let appState = loadAppState();
     let activeTab = 'timeline';
     let selectedDay = '1/13';
     let ticketImages = {}; // 記憶體快取 { ticketId: dataUrl }
     let pendingUploadTicketId = null;
     let currentLightboxTicketId = null;
+
+    function loadCollapsedGroups() {
+      try {
+        const raw = localStorage.getItem(COLLAPSED_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') return parsed;
+        }
+      } catch (e) {}
+      return {};
+    }
+
+    function saveCollapsedGroups() {
+      try {
+        localStorage.setItem(COLLAPSED_KEY, JSON.stringify(collapsedGroups));
+      } catch (e) {}
+    }
 
     // Firebase 欄位名稱不可包含 / . # $ [ ]，寫入雲端前轉成 _，讀取時再還原
     function toCloudKey(key) {
@@ -756,6 +1002,8 @@
         itinerary: state.itinerary || {},
         tickets: state.tickets || [],
         checklist: state.checklist || [],
+        dayMetaOverrides: state.dayMetaOverrides || {},
+        noteGroups: state.noteGroups || [],
         customOrderDays: state.customOrderDays || {},
         customTicketOrder: !!state.customTicketOrder
       });
@@ -796,15 +1044,68 @@
         });
       }
 
+      const normalizedDayMetaOverrides = {};
+      if (raw.dayMetaOverrides && typeof raw.dayMetaOverrides === 'object') {
+        Object.keys(raw.dayMetaOverrides).forEach(k => {
+          if (k === '_present') return;
+          const entry = raw.dayMetaOverrides[k];
+          if (entry && typeof entry === 'object') {
+            const dk = decodeDayKey(k);
+            normalizedDayMetaOverrides[dk] = {
+              title: typeof entry.title === 'string' ? entry.title : '',
+              badge: typeof entry.badge === 'string' ? entry.badge : ''
+            };
+          }
+        });
+      }
+
+      const normalizedChecklist = raw.checklist
+        ? toArraySafe(raw.checklist, base.checklist)
+        : base.checklist;
+
+      // 向下相容：若雲端尚無 noteGroups，使用預設分組並把原本 checklist 進度無縫轉移到 grp-sop
+      let normalizedNoteGroups;
+      if (raw.noteGroups !== undefined && raw.noteGroups !== null) {
+        const rawGroups = toArraySafe(raw.noteGroups, []);
+        normalizedNoteGroups = rawGroups.map((g, idx) => ({
+          id: g.id || ('grp-' + idx),
+          title: g.title || '未命名分組',
+          subtitle: g.subtitle || '',
+          mode: g.mode === 'notes' ? 'notes' : 'checklist',
+          accent: ['sky', 'amber', 'emerald', 'rose', 'indigo'].includes(g.accent) ? g.accent : 'sky',
+          linkUrl: g.linkUrl || '',
+          linkLabel: g.linkLabel || '',
+          items: g.items ? toArraySafe(g.items, []).map((it, j) => ({
+            id: it.id || ('ni-' + idx + '-' + j),
+            title: it.title || '',
+            text: it.text || '',
+            done: !!it.done
+          })) : []
+        }));
+      } else {
+        normalizedNoteGroups = JSON.parse(JSON.stringify(DEFAULT_NOTE_GROUPS));
+        const sopGrp = normalizedNoteGroups.find(g => g.id === 'grp-sop');
+        if (sopGrp && normalizedChecklist.length > 0) {
+          sopGrp.items = normalizedChecklist.map((c, idx) => ({
+            id: c.id || ('sop-' + (idx + 1)),
+            title: '',
+            text: c.text || '',
+            done: !!c.done
+          }));
+        }
+      }
+
       const merged = {
         rate: typeof raw.rate === 'number' && raw.rate > 0 ? raw.rate : base.rate,
         customOrderDays: normalizedCustomDays,
         customTicketOrder: !!(raw.customTicketOrder ?? raw.customOrderTickets),
+        dayMetaOverrides: normalizedDayMetaOverrides,
         updatedAt: raw.updatedAt || 0,
         itinerary: normalizedItinerary,
         flights: raw.flights ? toArraySafe(raw.flights, base.flights) : base.flights,
         tickets: raw.tickets ? toArraySafe(raw.tickets, base.tickets) : base.tickets,
-        checklist: raw.checklist ? toArraySafe(raw.checklist, base.checklist) : base.checklist
+        checklist: normalizedChecklist,
+        noteGroups: normalizedNoteGroups
       };
       applyDefaultSortsIfNeeded(merged);
       return merged;
@@ -826,15 +1127,34 @@
         }
       });
 
+      const cloudDayMetaOverrides = { _present: true };
+      Object.keys(appState.dayMetaOverrides || {}).forEach(k => {
+        const entry = appState.dayMetaOverrides[k];
+        if (entry && typeof entry === 'object') {
+          cloudDayMetaOverrides[toCloudKey(k)] = {
+            title: entry.title || '',
+            badge: entry.badge || ''
+          };
+        }
+      });
+
+      // 保持 checklist 與 grp-sop 同步，確保舊版 JSON 結構相容
+      const sopGroup = (appState.noteGroups || []).find(g => g.id === 'grp-sop');
+      const syncedChecklist = sopGroup && Array.isArray(sopGroup.items)
+        ? sopGroup.items.map(it => ({ id: it.id, text: it.text, done: !!it.done }))
+        : (appState.checklist || []);
+
       // 透過 JSON 序列化清除任何 undefined 欄位，避免 Firebase 寫入報錯
       return JSON.parse(JSON.stringify({
         rate: appState.rate || 0.215,
         customOrderDays: cloudCustomDays,
         customTicketOrder: !!appState.customTicketOrder,
+        dayMetaOverrides: cloudDayMetaOverrides,
         itinerary: cloudItinerary,
         flights: appState.flights || [],
         tickets: appState.tickets || [],
-        checklist: appState.checklist || [],
+        checklist: syncedChecklist,
+        noteGroups: appState.noteGroups || [],
         isDefaultSeed: !!isDefaultSeed,
         updatedAt: appState.updatedAt
       }));
@@ -944,21 +1264,18 @@
           lastSyncError = '';
           const val = snap.val();
           if (!val) {
-            // 全新雲端資料庫：自動將目前本機資料上傳作為初始種子
             const isDefault = isSameAsDefaultData(appState);
             hasReceivedCloudData = true;
             pushTripDataToCloud(true, !isDefault);
             return;
           }
 
-          // 防呆保護：若雲端只是另一台空白裝置上傳的「預設資料」，而這台裝置有自訂行程，改由這台覆蓋上去
           if (val.isDefaultSeed && !isSameAsDefaultData(appState)) {
             hasReceivedCloudData = true;
             pushTripDataToCloud(true, true);
             return;
           }
 
-          // 首次接收雲端資料前，若本機有不同於預設的自訂行程，先存一份本機備份以防遺失
           if (!hasReceivedCloudData && !isSameAsDefaultData(appState)) {
             try {
               const incomingNorm = normalizeTripData(val);
@@ -986,7 +1303,6 @@
         const imgRef = firebaseDb.ref('ticketImages');
         imgRef.once('value').then((snap) => {
           const cloudImgs = snap.val() || {};
-          // 將本機既有但雲端還沒有的截圖自動補傳到雲端
           Object.keys(ticketImages).forEach((id) => {
             const safeId = toCloudKey(id);
             if (!cloudImgs[safeId] && ticketImages[id]) {
@@ -1121,7 +1437,6 @@
         if (kw.regex.test(s)) return kw.mins;
       }
 
-      // 4. 無法辨識的文字排在有時間的後面、空白的前面
       return 9998;
     }
 
@@ -1130,7 +1445,6 @@
         .replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
       const combinedText = `${dateStr} ${ticket.name || ''}`;
 
-      // 第一順位：日期（支援 2027/01/14、1/14、01-14、1月14日）
       let dateVal = 9999;
       const ymdMatch = dateStr.match(/(?:\d{4}[\/\-年])?\s*(\d{1,2})\s*[\/\-月]\s*(\d{1,2})/);
       if (ymdMatch) {
@@ -1139,7 +1453,6 @@
         dateVal = month * 100 + day;
       }
 
-      // 第二順位：去回程方向（去程/出發/往=1，一般/獨旅/來回=2，回程/返程/回=3）
       let dirVal = 2;
       if (/(去程|出發|往)/.test(combinedText)) {
         dirVal = 1;
@@ -1147,9 +1460,7 @@
         dirVal = 3;
       }
 
-      // 第三順位：出發時間（從 route 解析第一個時間點）
       const timeVal = parseTimeMinutes(ticket.route || '');
-
       return { dateVal, dirVal, timeVal };
     }
 
@@ -1291,8 +1602,19 @@
     };
 
     // ---------------------------------------------------------
-    // 3. 標籤配色與工具函式
+    // 3. 標籤配色、每日標題與工具函式
     // ---------------------------------------------------------
+    function getDayMeta(dayKey) {
+      const def = DAYS_META.find(d => d.key === dayKey) || { key: dayKey, label: dayKey, week: '', title: dayKey, badge: '' };
+      const override = appState.dayMetaOverrides && appState.dayMetaOverrides[dayKey];
+      if (!override) return def;
+      return {
+        ...def,
+        title: override.title ? override.title : def.title,
+        badge: override.badge !== undefined ? override.badge : def.badge
+      };
+    }
+
     function getTagStyle(tag) {
       const map = {
         'JR 周遊券': 'bg-emerald-100 text-emerald-800 border-emerald-200',
@@ -1305,6 +1627,52 @@
         '提醒': 'bg-amber-100 text-amber-800 border-amber-200'
       };
       return map[tag] || 'bg-sky-50 text-sky-700 border-sky-200';
+    }
+
+    function getGroupAccentStyle(accent) {
+      const map = {
+        sky: {
+          cardBorder: 'border-t-4 border-t-sky-400',
+          badge: 'bg-sky-100 text-sky-700',
+          bar: 'from-sky-400 to-sky-600',
+          checkOn: 'bg-sky-500 border-sky-500',
+          noteBorder: 'border-l-sky-400',
+          noteTitle: 'text-sky-800'
+        },
+        emerald: {
+          cardBorder: 'border-t-4 border-t-emerald-400',
+          badge: 'bg-emerald-100 text-emerald-700',
+          bar: 'from-emerald-400 to-emerald-600',
+          checkOn: 'bg-emerald-500 border-emerald-500',
+          noteBorder: 'border-l-emerald-400',
+          noteTitle: 'text-emerald-800'
+        },
+        amber: {
+          cardBorder: 'border-t-4 border-t-amber-400',
+          badge: 'bg-amber-100 text-amber-800',
+          bar: 'from-amber-400 to-amber-500',
+          checkOn: 'bg-amber-500 border-amber-500',
+          noteBorder: 'border-l-amber-400',
+          noteTitle: 'text-amber-800'
+        },
+        rose: {
+          cardBorder: 'border-t-4 border-t-rose-400',
+          badge: 'bg-rose-100 text-rose-700',
+          bar: 'from-rose-400 to-rose-600',
+          checkOn: 'bg-rose-500 border-rose-500',
+          noteBorder: 'border-l-rose-400',
+          noteTitle: 'text-rose-800'
+        },
+        indigo: {
+          cardBorder: 'border-t-4 border-t-indigo-400',
+          badge: 'bg-indigo-100 text-indigo-700',
+          bar: 'from-indigo-400 to-indigo-600',
+          checkOn: 'bg-indigo-500 border-indigo-500',
+          noteBorder: 'border-l-indigo-400',
+          noteTitle: 'text-indigo-800'
+        }
+      };
+      return map[accent] || map.sky;
     }
 
     function getMapHref(item) {
@@ -1350,9 +1718,18 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
+    function openSopGroup(groupId) {
+      if (groupId && collapsedGroups[groupId]) {
+        collapsedGroups[groupId] = false;
+        saveCollapsedGroups();
+      }
+      switchTab('sop');
+    }
+
     function updateNavUI() {
       ['timeline', 'tickets', 'sop'].forEach(t => {
         const btn = document.getElementById(`nav-${t}`);
+        if (!btn) return;
         if (t === activeTab) {
           btn.className = 'nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl transition bg-sky-100/90 text-sky-700 shadow-sm';
         } else {
@@ -1379,7 +1756,7 @@
     }
 
     function renderTimelineTab() {
-      const dayMeta = DAYS_META.find(d => d.key === selectedDay);
+      const dayMeta = getDayMeta(selectedDay);
       const items = appState.itinerary[selectedDay] || [];
 
       const pillsHtml = DAYS_META.map(d => {
@@ -1456,8 +1833,8 @@
                           <span>Google Maps</span>
                         </a>
                         ${item.linkToSop ? `
-                          <button onclick="switchTab('sop')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-800 text-xs font-semibold transition active:scale-95">
-                            📋 機場 SOP
+                          <button onclick="openSopGroup('grp-sop')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-800 text-xs font-semibold transition active:scale-95">
+                            📋 領票 SOP
                           </button>
                         ` : ''}
                       </div>
@@ -1490,12 +1867,15 @@
           ${pillsHtml}
         </div>
 
-        <!-- 當日主題標題列 -->
+        <!-- 當日主題標題列（支援編輯標題與徽章） -->
         <div class="mt-2 mb-3 space-y-2">
           <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2 min-w-0">
-              <h2 class="text-base font-bold text-slate-800 truncate">${dayMeta.title}</h2>
-              ${dayMeta.badge ? `<span class="flex-shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 border border-sky-200">${dayMeta.badge}</span>` : ''}
+            <div class="flex items-center gap-1.5 min-w-0">
+              <h2 class="text-base font-bold text-slate-800 truncate">${escapeHtml(dayMeta.title)}</h2>
+              ${dayMeta.badge ? `<span class="flex-shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 border border-sky-200">${escapeHtml(dayMeta.badge)}</span>` : ''}
+              <button onclick="openDayMetaModal('${selectedDay}')" class="flex-shrink-0 p-1.5 rounded-xl text-slate-400 hover:text-sky-600 hover:bg-sky-100/80 active:scale-95 transition" title="編輯當日標題與徽章">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+              </button>
             </div>
             <button onclick="openItineraryModal()" class="flex-shrink-0 px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-semibold shadow-sm shadow-sky-200 active:scale-95 transition">
               ＋ 新增
@@ -1511,40 +1891,39 @@
 
     // ==================== 分頁 2：票券卡夾 ====================
     function renderTicketsTab() {
-      // 機票卡片
       const flightsHtml = appState.flights.map(f => {
         const imgUrl = ticketImages[f.id];
         return `
           <div class="glass-card rounded-2xl p-4 overflow-hidden">
             <div class="flex items-center justify-between mb-2">
-              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-700">${f.direction} · ${f.code}</span>
-              <span class="text-xs font-semibold text-slate-500">${f.date}</span>
+              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-700">${escapeHtml(f.direction)} · ${escapeHtml(f.code)}</span>
+              <span class="text-xs font-semibold text-slate-500">${escapeHtml(f.date)}</span>
             </div>
             <div class="flex items-center justify-between my-2">
               <div>
-                <div class="text-2xl font-extrabold text-slate-800 tracking-tight">${f.fromCode}</div>
-                <div class="text-[11px] text-slate-500">${f.fromName}</div>
-                <div class="text-base font-bold text-sky-600 mt-0.5">${f.depTime}</div>
+                <div class="text-2xl font-extrabold text-slate-800 tracking-tight">${escapeHtml(f.fromCode)}</div>
+                <div class="text-[11px] text-slate-500">${escapeHtml(f.fromName)}</div>
+                <div class="text-base font-bold text-sky-600 mt-0.5">${escapeHtml(f.depTime)}</div>
               </div>
               <div class="flex-1 px-3 text-center">
-                <div class="text-[10px] font-semibold text-slate-400">${f.duration}</div>
+                <div class="text-[10px] font-semibold text-slate-400">${escapeHtml(f.duration)}</div>
                 <div class="flex items-center justify-center my-1">
                   <div class="h-[2px] flex-1 bg-sky-200"></div>
                   <span class="mx-1.5 text-sky-500 text-sm">✈️</span>
                   <div class="h-[2px] flex-1 bg-sky-200"></div>
                 </div>
-                <div class="text-[10px] text-slate-400">${f.aircraft}</div>
+                <div class="text-[10px] text-slate-400">${escapeHtml(f.aircraft)}</div>
               </div>
               <div class="text-right">
-                <div class="text-2xl font-extrabold text-slate-800 tracking-tight">${f.toCode}</div>
-                <div class="text-[11px] text-slate-500">${f.toName}</div>
-                <div class="text-base font-bold text-sky-600 mt-0.5">${f.arrTime}</div>
+                <div class="text-2xl font-extrabold text-slate-800 tracking-tight">${escapeHtml(f.toCode)}</div>
+                <div class="text-[11px] text-slate-500">${escapeHtml(f.toName)}</div>
+                <div class="text-base font-bold text-sky-600 mt-0.5">${escapeHtml(f.arrTime)}</div>
               </div>
             </div>
 
             <div class="ticket-divider mt-3 pt-3 flex items-center justify-between">
               ${imgUrl ? `
-                <button onclick="openLightbox('${f.id}', '${f.direction}機票 ${f.code}')" class="flex items-center gap-2 text-xs font-semibold text-sky-700 bg-sky-50 px-3 py-1.5 rounded-xl border border-sky-200 hover:bg-sky-100">
+                <button onclick="openLightbox('${f.id}', '${escapeHtml(f.direction)}機票 ${escapeHtml(f.code)}')" class="flex items-center gap-2 text-xs font-semibold text-sky-700 bg-sky-50 px-3 py-1.5 rounded-xl border border-sky-200 hover:bg-sky-100">
                   <img src="${imgUrl}" class="w-6 h-6 rounded object-cover border border-sky-200">
                   <span>查看機票截圖</span>
                 </button>
@@ -1559,7 +1938,6 @@
         `;
       }).join('');
 
-      // JR 車票卡片
       const ticketsHtml = appState.tickets.map(tk => {
         const imgUrl = ticketImages[tk.id];
         const statusStyle = tk.status === '已購票'
@@ -1572,7 +1950,6 @@
           <div data-drag-item data-id="${tk.id}" class="glass-card rounded-2xl p-4">
             <div class="flex items-start justify-between gap-2 mb-2">
               <div class="flex items-center gap-1.5">
-                <!-- 專屬拖拉手把（6點握把） -->
                 <div class="drag-handle -ml-1.5 px-1 py-1 rounded-lg text-sky-300 hover:text-sky-500 hover:bg-sky-50 flex-shrink-0 flex items-center justify-center" title="按住拖拉調整順序">
                   <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 16 16">
                     <circle cx="5.5" cy="3.5" r="1.3"/><circle cx="10.5" cy="3.5" r="1.3"/>
@@ -1598,7 +1975,6 @@
             <p class="text-xs font-medium text-slate-600 mt-1">💺 ${escapeHtml(tk.seat)}</p>
             ${tk.note ? `<p class="text-[11px] text-slate-400 mt-1">${escapeHtml(tk.note)}</p>` : ''}
 
-            <!-- 車票截圖上傳與預覽區 -->
             <div class="mt-3 pt-3 border-t border-sky-100">
               ${imgUrl ? `
                 <div class="flex items-center gap-3">
@@ -1662,83 +2038,235 @@
       `;
     }
 
-    // ==================== 分頁 3：機場 SOP ＆ 防呆清單 ====================
+    // ==================== 分頁 3：注意事項（分組清單模式） ====================
     function renderSopTab() {
-      const doneCount = appState.checklist.filter(c => c.done).length;
-      const total = appState.checklist.length;
-      const percent = Math.round((doneCount / total) * 100);
+      const groups = appState.noteGroups || [];
+      const allCollapsed = groups.length > 0 && groups.every(g => !!collapsedGroups[g.id]);
 
-      const listHtml = appState.checklist.map((item, idx) => `
-        <button onclick="toggleSopItem('${item.id}')" class="w-full text-left flex items-start gap-3 p-3 rounded-2xl border transition active:scale-[0.99] ${
-          item.done ? 'bg-sky-50/70 border-sky-200 opacity-75' : 'bg-white/90 border-sky-100 hover:border-sky-300'
-        }">
-          <div class="mt-0.5 flex-shrink-0 w-5 h-5 rounded-md border-2 flex items-center justify-center transition ${
-            item.done ? 'bg-sky-500 border-sky-500 text-white' : 'border-sky-300 bg-white'
-          }">
-            ${item.done ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : `<span class="text-[10px] font-bold text-sky-400">${idx + 1}</span>`}
+      const groupsHtml = groups.length === 0
+        ? `
+          <div class="glass-card rounded-3xl p-8 text-center my-4 space-y-3">
+            <div class="w-14 h-14 mx-auto rounded-full bg-sky-100 text-sky-500 flex items-center justify-center text-2xl">📋</div>
+            <h3 class="text-base font-bold text-slate-700">目前還沒有分組清單</h3>
+            <p class="text-xs text-slate-500 leading-relaxed">可以建立行李打包清單、必買清單或機場 SOP！</p>
+            <button onclick="openNoteGroupModal()" class="mt-2 inline-flex items-center gap-1.5 px-5 py-3 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-semibold text-sm shadow-md shadow-sky-200 active:scale-95 transition">
+              <span>＋ 新增第一個分組</span>
+            </button>
           </div>
-          <span class="text-xs leading-relaxed font-medium ${item.done ? 'line-through text-slate-400' : 'text-slate-700'}">${escapeHtml(item.text)}</span>
-        </button>
-      `).join('');
+        `
+        : groups.map(grp => {
+            const style = getGroupAccentStyle(grp.accent);
+            const isCollapsed = !!collapsedGroups[grp.id];
+            const items = Array.isArray(grp.items) ? grp.items : [];
+            const total = items.length;
+            const doneCount = items.filter(i => i.done).length;
+            const percent = total > 0 ? Math.round((doneCount / total) * 100) : 0;
+            const isChecklist = grp.mode === 'checklist';
+
+            let bodyItemsHtml = '';
+            if (total === 0) {
+              bodyItemsHtml = `
+                <button onclick="openNoteItemModal('${grp.id}')" class="w-full py-3 rounded-2xl border-2 border-dashed border-sky-200 bg-sky-50/40 hover:bg-sky-100/60 text-sky-600 text-xs font-semibold transition active:scale-[0.99]">
+                  ＋ 新增第一筆項目到「${escapeHtml(grp.title)}」
+                </button>
+              `;
+            } else if (isChecklist) {
+              bodyItemsHtml = `
+                <div data-drag-type="note-items" data-group-id="${grp.id}" class="space-y-2">
+                  ${items.map((item, idx) => `
+                    <div data-drag-item data-id="${item.id}" class="flex items-start gap-2 p-2.5 rounded-2xl border transition ${
+                      item.done ? 'bg-sky-50/70 border-sky-200 opacity-75' : 'bg-white/90 border-sky-100'
+                    }">
+                      <div class="drag-handle mt-0.5 -ml-1 px-0.5 py-1 rounded text-sky-300 hover:text-sky-500 flex-shrink-0" title="按住拖拉排序">
+                        <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 16 16">
+                          <circle cx="5.5" cy="3.5" r="1.3"/><circle cx="10.5" cy="3.5" r="1.3"/>
+                          <circle cx="5.5" cy="8" r="1.3"/><circle cx="10.5" cy="8" r="1.3"/>
+                          <circle cx="5.5" cy="12.5" r="1.3"/><circle cx="10.5" cy="12.5" r="1.3"/>
+                        </svg>
+                      </div>
+
+                      <button onclick="toggleNoteItemDone('${grp.id}', '${item.id}')" class="mt-0.5 flex-shrink-0 w-5 h-5 rounded-md border-2 flex items-center justify-center transition ${
+                        item.done ? `${style.checkOn} text-white` : 'border-sky-300 bg-white'
+                      }">
+                        ${item.done ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : `<span class="text-[10px] font-bold text-sky-400">${idx + 1}</span>`}
+                      </button>
+
+                      <div onclick="toggleNoteItemDone('${grp.id}', '${item.id}')" class="flex-1 min-w-0 cursor-pointer">
+                        ${item.title ? `<div class="text-xs font-bold mb-0.5 ${item.done ? 'line-through text-slate-400' : 'text-slate-800'}">${escapeHtml(item.title)}</div>` : ''}
+                        <div class="text-xs leading-relaxed font-medium whitespace-pre-line ${item.done ? 'line-through text-slate-400' : 'text-slate-700'}">${escapeHtml(item.text)}</div>
+                      </div>
+
+                      <div class="flex items-center gap-0.5 flex-shrink-0">
+                        <button onclick="openNoteItemModal('${grp.id}', '${item.id}')" class="p-1 rounded-lg text-slate-400 hover:text-sky-600 hover:bg-sky-50" title="編輯項目">
+                          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                        </button>
+                        <button onclick="deleteNoteItem('${grp.id}', '${item.id}')" class="p-1 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50" title="刪除項目">
+                          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                        </button>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              `;
+            } else {
+              // 純文字提醒模式
+              bodyItemsHtml = `
+                <div data-drag-type="note-items" data-group-id="${grp.id}" class="space-y-2.5">
+                  ${items.map(item => `
+                    <div data-drag-item data-id="${item.id}" class="bg-white/90 rounded-2xl p-3 border border-sky-100 border-l-4 ${style.noteBorder} flex items-start gap-2">
+                      <div class="drag-handle mt-0.5 -ml-1 px-0.5 py-1 rounded text-sky-300 hover:text-sky-500 flex-shrink-0" title="按住拖拉排序">
+                        <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 16 16">
+                          <circle cx="5.5" cy="3.5" r="1.3"/><circle cx="10.5" cy="3.5" r="1.3"/>
+                          <circle cx="5.5" cy="8" r="1.3"/><circle cx="10.5" cy="8" r="1.3"/>
+                          <circle cx="5.5" cy="12.5" r="1.3"/><circle cx="10.5" cy="12.5" r="1.3"/>
+                        </svg>
+                      </div>
+
+                      <div class="flex-1 min-w-0">
+                        ${item.title ? `<h4 class="text-xs font-bold ${style.noteTitle} mb-1">${escapeHtml(item.title)}</h4>` : ''}
+                        <p class="text-xs text-slate-600 leading-relaxed whitespace-pre-line">${escapeHtml(item.text)}</p>
+                      </div>
+
+                      <div class="flex items-center gap-0.5 flex-shrink-0">
+                        <button onclick="openNoteItemModal('${grp.id}', '${item.id}')" class="p-1 rounded-lg text-slate-400 hover:text-sky-600 hover:bg-sky-50" title="編輯項目">
+                          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                        </button>
+                        <button onclick="deleteNoteItem('${grp.id}', '${item.id}')" class="p-1 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50" title="刪除項目">
+                          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                        </button>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              `;
+            }
+
+            const isYoutubeLink = grp.linkUrl && /youtube\.com|youtu\.be/i.test(grp.linkUrl);
+            const linkBtnClass = isYoutubeLink
+              ? 'bg-rose-500 hover:bg-rose-600 shadow-rose-200'
+              : 'bg-sky-500 hover:bg-sky-600 shadow-sky-200';
+
+            return `
+              <section class="glass-card rounded-3xl p-4 ${style.cardBorder}">
+                <!-- 分組標題列 -->
+                <div class="flex items-center justify-between gap-2">
+                  <button onclick="toggleGroupCollapse('${grp.id}')" class="flex-1 flex items-center gap-2 min-w-0 text-left py-0.5">
+                    <svg class="w-4 h-4 text-slate-400 flex-shrink-0 transition-transform duration-200 ${isCollapsed ? '-rotate-90' : ''}" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                    <h3 class="text-sm font-bold text-slate-800 truncate">${escapeHtml(grp.title)}</h3>
+                    ${isChecklist
+                      ? `<span class="flex-shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-full ${style.badge}">${doneCount} / ${total}</span>`
+                      : `<span class="flex-shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-full ${style.badge}">${total} 則</span>`
+                    }
+                  </button>
+
+                  <div class="flex items-center gap-1 flex-shrink-0">
+                    <button onclick="openNoteItemModal('${grp.id}')" class="w-7 h-7 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-600 font-bold text-sm flex items-center justify-center active:scale-95 transition" title="新增項目至此分組">
+                      ＋
+                    </button>
+                    <button onclick="openNoteGroupModal('${grp.id}')" class="p-1.5 rounded-xl text-slate-400 hover:text-sky-600 hover:bg-sky-50 active:scale-95 transition" title="編輯或刪除此分組">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- 展開內容 -->
+                ${!isCollapsed ? `
+                  <div class="mt-2.5">
+                    ${grp.subtitle ? `<p class="text-xs text-slate-500 mb-3 leading-relaxed">${escapeHtml(grp.subtitle)}</p>` : ''}
+
+                    ${isChecklist && total > 0 ? `
+                      <div class="w-full h-2 bg-sky-100 rounded-full overflow-hidden mb-3.5">
+                        <div class="h-full bg-gradient-to-r ${style.bar} transition-all duration-300" style="width: ${percent}%"></div>
+                      </div>
+                    ` : ''}
+
+                    ${bodyItemsHtml}
+
+                    ${grp.linkUrl ? `
+                      <a href="${escapeHtml(grp.linkUrl)}" target="_blank" rel="noopener noreferrer" class="mt-3.5 w-full py-2.5 rounded-2xl ${linkBtnClass} text-white font-semibold text-xs flex items-center justify-center gap-1.5 shadow-md active:scale-[0.98] transition">
+                        <span>${escapeHtml(grp.linkLabel || '🔗 開啟外部連結')}</span>
+                      </a>
+                    ` : ''}
+                  </div>
+                ` : ''}
+              </section>
+            `;
+          }).join('');
 
       return `
         <div class="space-y-4">
-          <!-- 1/13 機場領票闖關清單 -->
-          <section class="glass-card rounded-3xl p-4">
-            <div class="flex items-center justify-between mb-2">
-              <h2 class="text-base font-bold text-slate-800">🛬 1/13 成田領票 SOP</h2>
-              <span class="text-xs font-bold text-sky-600 bg-sky-100 px-2.5 py-0.5 rounded-full">${doneCount} / ${total}</span>
+          <!-- 頂部工具列 -->
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <div>
+              <h2 class="text-base font-bold text-slate-800">📋 注意事項與清單</h2>
+              <p class="text-[11px] text-slate-500 mt-0.5">共 ${groups.length} 個分組 · 項目可拖拉排序</p>
             </div>
-            <p class="text-xs text-slate-500 mb-3">18:30 抵達 T3，售票機只開到 <strong class="text-rose-600">21:45</strong>，照著勾就不會漏！</p>
-
-            <!-- 進度條 -->
-            <div class="w-full h-2 bg-sky-100 rounded-full overflow-hidden mb-4">
-              <div class="h-full bg-gradient-to-r from-sky-400 to-sky-600 transition-all duration-300" style="width: ${percent}%"></div>
+            <div class="flex items-center gap-1.5">
+              ${groups.length > 0 ? `
+                <button onclick="toggleAllGroupsCollapse()" class="px-2.5 py-1.5 rounded-xl bg-white/85 hover:bg-sky-50 text-sky-700 border border-sky-200 text-xs font-semibold active:scale-95 transition">
+                  ${allCollapsed ? '全部展開' : '全部收合'}
+                </button>
+              ` : ''}
+              <button onclick="openNoteGroupModal()" class="px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-semibold shadow-sm shadow-sky-200 active:scale-95 transition">
+                ＋ 新增分組
+              </button>
             </div>
+          </div>
 
-            <div class="space-y-2">
-              ${listHtml}
-            </div>
-
-            <!-- YouTube 教學影片按鈕 -->
-            <a href="https://www.youtube.com/watch?v=sWUVWCBlAcU" target="_blank" rel="noopener noreferrer" class="mt-4 w-full py-3 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-md shadow-rose-200 active:scale-[0.98] transition">
-              <span>▶ 觀看領票機台教學影片 (YouTube)</span>
-            </a>
-          </section>
-
-          <!-- 旅途必記提醒卡片區 -->
-          <section class="space-y-2.5">
-            <h2 class="text-sm font-bold text-slate-700 px-1">⚠️ 旅途必記防呆提醒</h2>
-
-            <div class="glass-card rounded-2xl p-3.5 border-l-4 border-l-amber-400">
-              <h3 class="text-xs font-bold text-amber-800 mb-1">🍶 越後湯澤ぽんしゅ館（1/15）</h3>
-              <p class="text-xs text-slate-600 leading-relaxed">試飲小杯酒用完記得歸還；如果喜歡，店內有賣同款杯子 <strong>¥253</strong>。</p>
-            </div>
-
-            <div class="glass-card rounded-2xl p-3.5 border-l-4 border-l-rose-400">
-              <h3 class="text-xs font-bold text-rose-800 mb-1">🧳 買酒托運與免稅規定</h3>
-              <p class="text-xs text-slate-600 leading-relaxed">八海山、雪男等清酒伴手禮<strong>必須放托運行李</strong>，入境台灣每人免稅額度為 <strong>1 公升</strong>。</p>
-            </div>
-
-            <div class="glass-card rounded-2xl p-3.5 border-l-4 border-l-emerald-400">
-              <h3 class="text-xs font-bold text-emerald-800 mb-1">🚌 河口湖交通刷卡切換（1/14）</h3>
-              <p class="text-xs text-slate-600 leading-relaxed">
-                • 下吉田 → 河口湖（富士急行線普通車）：<strong>出示 JR 周遊券</strong><br>
-                • 河口湖車站 → 天上山公園（紅線巴士）：<strong>刷西瓜卡</strong>
-              </p>
-            </div>
-
-            <div class="glass-card rounded-2xl p-3.5 border-l-4 border-l-sky-400">
-              <h3 class="text-xs font-bold text-sky-800 mb-1">✈️ 1/20 回程早班機提醒</h3>
-              <p class="text-xs text-slate-600 leading-relaxed">GK17 為 <strong>09:25 起飛</strong>，且位於成田 T3（需從 T2 步行或搭接駁車），從押上出發務必提早出門！</p>
-            </div>
-          </section>
+          <!-- 分組卡片清單 -->
+          <div class="space-y-3.5">
+            ${groupsHtml}
+          </div>
         </div>
       `;
     }
 
     // ---------------------------------------------------------
-    // 5. 行程 CRUD 操作
+    // 5. 每日標題與徽章編輯操作
+    // ---------------------------------------------------------
+    function openDayMetaModal(dayKey) {
+      const meta = getDayMeta(dayKey);
+      document.getElementById('day-meta-modal-title').textContent = `編輯 ${dayKey} 標題`;
+      document.getElementById('day-meta-key').value = dayKey;
+      document.getElementById('day-meta-title').value = meta.title || '';
+      document.getElementById('day-meta-badge').value = meta.badge || '';
+      document.getElementById('day-meta-modal').classList.remove('hidden');
+    }
+
+    function pickDayBadge(badgeText) {
+      document.getElementById('day-meta-badge').value = badgeText;
+    }
+
+    function saveDayMeta(e) {
+      e.preventDefault();
+      const dayKey = document.getElementById('day-meta-key').value;
+      const title = document.getElementById('day-meta-title').value.trim();
+      const badge = document.getElementById('day-meta-badge').value.trim();
+      if (!dayKey || !title) return;
+
+      if (!appState.dayMetaOverrides) appState.dayMetaOverrides = {};
+      appState.dayMetaOverrides[dayKey] = { title, badge };
+      saveAppState();
+      closeModal('day-meta-modal');
+      renderMain();
+      showToast(`已更新 ${dayKey} 標題並同步`);
+    }
+
+    function resetSingleDayMeta() {
+      const dayKey = document.getElementById('day-meta-key').value;
+      if (appState.dayMetaOverrides && appState.dayMetaOverrides[dayKey]) {
+        delete appState.dayMetaOverrides[dayKey];
+        saveAppState();
+      }
+      closeModal('day-meta-modal');
+      renderMain();
+      showToast(`已恢復 ${dayKey} 預設標題`);
+    }
+
+    // ---------------------------------------------------------
+    // 6. 行程 CRUD 操作
     // ---------------------------------------------------------
     function toggleItineraryDone(id) {
       const list = appState.itinerary[selectedDay] || [];
@@ -1821,7 +2349,7 @@
     }
 
     // ---------------------------------------------------------
-    // 6. 車票 CRUD 與 IndexedDB 截圖上傳 / 壓縮 / 燈箱
+    // 7. 車票 CRUD 與 IndexedDB 截圖上傳 / 壓縮 / 燈箱
     // ---------------------------------------------------------
     function openTicketModal(editId = null) {
       const modal = document.getElementById('ticket-modal');
@@ -1905,7 +2433,6 @@
       reader.onload = (event) => {
         const img = new Image();
         img.onload = () => {
-          // 壓縮至寬度 1200px 以內、品質 0.78，確保 QR Code 清晰且雲端同步流暢
           const MAX_WIDTH = 1200;
           let width = img.width;
           let height = img.height;
@@ -1978,10 +2505,184 @@
     }
 
     // ---------------------------------------------------------
-    // 7. 機場 SOP 勾選
+    // 8. 注意事項分組清單 CRUD 與收合操作
     // ---------------------------------------------------------
-    function toggleSopItem(id) {
-      const target = appState.checklist.find(c => c.id === id);
+    function toggleGroupCollapse(groupId) {
+      collapsedGroups[groupId] = !collapsedGroups[groupId];
+      saveCollapsedGroups();
+      renderMain();
+    }
+
+    function toggleAllGroupsCollapse() {
+      const groups = appState.noteGroups || [];
+      const allCollapsed = groups.length > 0 && groups.every(g => !!collapsedGroups[g.id]);
+      groups.forEach(g => {
+        collapsedGroups[g.id] = !allCollapsed;
+      });
+      saveCollapsedGroups();
+      renderMain();
+    }
+
+    function openNoteGroupModal(editGroupId = null) {
+      const modal = document.getElementById('note-group-modal');
+      const titleEl = document.getElementById('note-group-modal-title');
+      const deleteZone = document.getElementById('ng-delete-zone');
+      document.getElementById('note-group-form').reset();
+      cancelDeleteGroupConfirm();
+
+      if (editGroupId) {
+        const grp = (appState.noteGroups || []).find(g => g.id === editGroupId);
+        if (!grp) return;
+        titleEl.textContent = '編輯分組';
+        document.getElementById('ng-id').value = grp.id;
+        document.getElementById('ng-title').value = grp.title || '';
+        document.getElementById('ng-subtitle').value = grp.subtitle || '';
+        document.getElementById('ng-link-label').value = grp.linkLabel || '';
+        document.getElementById('ng-link-url').value = grp.linkUrl || '';
+
+        const modeRadio = document.querySelector(`input[name="ng-mode"][value="${grp.mode || 'checklist'}"]`);
+        if (modeRadio) modeRadio.checked = true;
+        const accentRadio = document.querySelector(`input[name="ng-accent"][value="${grp.accent || 'sky'}"]`);
+        if (accentRadio) accentRadio.checked = true;
+
+        deleteZone.classList.remove('hidden');
+      } else {
+        titleEl.textContent = '新增分組';
+        document.getElementById('ng-id').value = '';
+        deleteZone.classList.add('hidden');
+      }
+      modal.classList.remove('hidden');
+    }
+
+    function saveNoteGroup(e) {
+      e.preventDefault();
+      const id = document.getElementById('ng-id').value;
+      const title = document.getElementById('ng-title').value.trim();
+      const subtitle = document.getElementById('ng-subtitle').value.trim();
+      const modeEl = document.querySelector('input[name="ng-mode"]:checked');
+      const accentEl = document.querySelector('input[name="ng-accent"]:checked');
+      const mode = modeEl ? modeEl.value : 'checklist';
+      const accent = accentEl ? accentEl.value : 'sky';
+      const linkLabel = document.getElementById('ng-link-label').value.trim();
+      const linkUrl = document.getElementById('ng-link-url').value.trim();
+      if (!title) return;
+
+      if (!Array.isArray(appState.noteGroups)) appState.noteGroups = [];
+
+      if (id) {
+        const idx = appState.noteGroups.findIndex(g => g.id === id);
+        if (idx !== -1) {
+          appState.noteGroups[idx] = {
+            ...appState.noteGroups[idx],
+            title, subtitle, mode, accent, linkLabel, linkUrl
+          };
+        }
+        showToast('已更新分組設定');
+      } else {
+        const newId = 'grp-' + Date.now();
+        appState.noteGroups.push({
+          id: newId,
+          title,
+          subtitle,
+          mode,
+          accent,
+          linkUrl,
+          linkLabel,
+          items: []
+        });
+        collapsedGroups[newId] = false;
+        saveCollapsedGroups();
+        showToast('已新增分組');
+      }
+
+      saveAppState();
+      closeModal('note-group-modal');
+      renderMain();
+    }
+
+    function showDeleteGroupConfirm() {
+      document.getElementById('ng-delete-step-1').classList.add('hidden');
+      document.getElementById('ng-delete-step-2').classList.remove('hidden');
+    }
+
+    function cancelDeleteGroupConfirm() {
+      document.getElementById('ng-delete-step-1').classList.remove('hidden');
+      document.getElementById('ng-delete-step-2').classList.add('hidden');
+    }
+
+    function executeDeleteNoteGroup() {
+      const id = document.getElementById('ng-id').value;
+      if (!id) return;
+      appState.noteGroups = (appState.noteGroups || []).filter(g => g.id !== id);
+      delete collapsedGroups[id];
+      saveCollapsedGroups();
+      saveAppState();
+      closeModal('note-group-modal');
+      renderMain();
+      showToast('已刪除分組');
+    }
+
+    function openNoteItemModal(groupId, editItemId = null) {
+      const grp = (appState.noteGroups || []).find(g => g.id === groupId);
+      if (!grp) return;
+      const modal = document.getElementById('note-item-modal');
+      const titleEl = document.getElementById('note-item-modal-title');
+      document.getElementById('note-item-form').reset();
+      document.getElementById('ni-group-id').value = groupId;
+
+      if (editItemId) {
+        const item = (grp.items || []).find(i => i.id === editItemId);
+        if (!item) return;
+        titleEl.textContent = '編輯項目';
+        document.getElementById('ni-id').value = item.id;
+        document.getElementById('ni-title').value = item.title || '';
+        document.getElementById('ni-text').value = item.text || '';
+      } else {
+        titleEl.textContent = `新增項目到「${grp.title}」`;
+        document.getElementById('ni-id').value = '';
+      }
+      modal.classList.remove('hidden');
+    }
+
+    function saveNoteItem(e) {
+      e.preventDefault();
+      const groupId = document.getElementById('ni-group-id').value;
+      const itemId = document.getElementById('ni-id').value;
+      const title = document.getElementById('ni-title').value.trim();
+      const text = document.getElementById('ni-text').value.trim();
+      if (!groupId || !text) return;
+
+      const grp = (appState.noteGroups || []).find(g => g.id === groupId);
+      if (!grp) return;
+      if (!Array.isArray(grp.items)) grp.items = [];
+
+      if (itemId) {
+        const idx = grp.items.findIndex(i => i.id === itemId);
+        if (idx !== -1) {
+          grp.items[idx] = { ...grp.items[idx], title, text };
+        }
+        showToast('已更新項目');
+      } else {
+        grp.items.push({
+          id: 'ni-' + Date.now(),
+          title,
+          text,
+          done: false
+        });
+        collapsedGroups[groupId] = false;
+        saveCollapsedGroups();
+        showToast('已新增項目');
+      }
+
+      saveAppState();
+      closeModal('note-item-modal');
+      renderMain();
+    }
+
+    function toggleNoteItemDone(groupId, itemId) {
+      const grp = (appState.noteGroups || []).find(g => g.id === groupId);
+      if (!grp || !Array.isArray(grp.items)) return;
+      const target = grp.items.find(i => i.id === itemId);
       if (target) {
         target.done = !target.done;
         saveAppState();
@@ -1989,8 +2690,17 @@
       }
     }
 
+    function deleteNoteItem(groupId, itemId) {
+      const grp = (appState.noteGroups || []).find(g => g.id === groupId);
+      if (!grp || !Array.isArray(grp.items)) return;
+      grp.items = grp.items.filter(i => i.id !== itemId);
+      saveAppState();
+      renderMain();
+      showToast('已刪除項目');
+    }
+
     // ---------------------------------------------------------
-    // 8. 匯率計算機邏輯
+    // 9. 匯率計算機邏輯
     // ---------------------------------------------------------
     function openCurrencyModal() {
       document.getElementById('calc-rate').value = appState.rate || 0.215;
@@ -2046,7 +2756,7 @@
     }
 
     // ---------------------------------------------------------
-    // 9. 行程分享與備份（同步給旅伴）
+    // 10. 行程分享與備份（同步給旅伴）
     // ---------------------------------------------------------
     function openSyncModal() {
       document.getElementById('import-code-input').value = '';
@@ -2091,6 +2801,8 @@
           itinerary: appState.itinerary,
           tickets: appState.tickets,
           checklist: appState.checklist,
+          noteGroups: appState.noteGroups || [],
+          dayMetaOverrides: appState.dayMetaOverrides || {},
           customOrderDays: appState.customOrderDays || {},
           customTicketOrder: !!appState.customTicketOrder
         };
@@ -2145,7 +2857,7 @@
     }
 
     // ---------------------------------------------------------
-    // 10. 手機＋電腦原生 Pointer Events 拖拉自訂排序引擎
+    // 11. 手機＋電腦原生 Pointer Events 拖拉自訂排序引擎
     // ---------------------------------------------------------
     function initDragController() {
       let dragState = null;
@@ -2209,16 +2921,14 @@
         window.removeEventListener('pointerup', onPointerEnd);
         window.removeEventListener('pointercancel', onPointerEnd);
 
-        const { container, item, placeholder, clone, dragType, startOrder } = dragState;
+        const { container, item, placeholder, clone, dragType, groupId, startOrder } = dragState;
         dragState = null;
 
-        // 還原卡片至佔位框位置
         container.insertBefore(item, placeholder);
         item.style.display = '';
         placeholder.remove();
         clone.remove();
 
-        // 檢查順序是否有變動
         const newOrder = Array.from(container.querySelectorAll('[data-drag-item]'))
           .map(el => el.getAttribute('data-id'));
         const changed = newOrder.some((id, idx) => id !== startOrder[idx]);
@@ -2234,6 +2944,12 @@
             const map = new Map(appState.tickets.map(t => [t.id, t]));
             appState.tickets = newOrder.map(id => map.get(id)).filter(Boolean);
             appState.customTicketOrder = true;
+          } else if (dragType === 'note-items' && groupId) {
+            const grp = (appState.noteGroups || []).find(g => g.id === groupId);
+            if (grp && Array.isArray(grp.items)) {
+              const map = new Map(grp.items.map(i => [i.id, i]));
+              grp.items = newOrder.map(id => map.get(id)).filter(Boolean);
+            }
           }
           saveAppState();
           renderMain();
@@ -2253,7 +2969,6 @@
         const startOrder = Array.from(container.querySelectorAll('[data-drag-item]'))
           .map(el => el.getAttribute('data-id'));
 
-        // 建立懸浮預覽卡片
         const clone = item.cloneNode(true);
         clone.classList.add('drag-floating');
         clone.style.top = `${rect.top}px`;
@@ -2262,7 +2977,6 @@
         clone.style.margin = '0';
         document.body.appendChild(clone);
 
-        // 建立淺藍虛線佔位框
         const placeholder = document.createElement('div');
         placeholder.className = 'drag-placeholder';
         placeholder.style.height = `${rect.height}px`;
@@ -2276,6 +2990,7 @@
           placeholder,
           clone,
           dragType: container.getAttribute('data-drag-type'),
+          groupId: container.getAttribute('data-group-id') || null,
           offsetY: e.clientY - rect.top,
           lastY: e.clientY,
           startOrder
@@ -2289,7 +3004,7 @@
     }
 
     // ---------------------------------------------------------
-    // 11. 初始化啟動
+    // 12. 初始化啟動
     // ---------------------------------------------------------
     window.addEventListener('DOMContentLoaded', () => {
       updateNavUI();
